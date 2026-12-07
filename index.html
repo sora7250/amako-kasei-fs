@@ -1,0 +1,2253 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>FASHION SHOW DIRECTION HUB | 本番水平統合システム</title>
+<style>
+  :root {
+    --bg-dark: #0f172a;
+    --bg-panel: #1e293b;
+    --bg-card: #334155;
+    --primary: #3b82f6;
+    --primary-hover: #2563eb;
+    --accent: #10b981;
+    --danger: #ef4444;
+    --warning: #f59e0b;
+    --text-main: #f8fafc;
+    --text-muted: #94a3b8;
+    --border: #475569;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
+    background: var(--bg-dark); color: var(--text-main);
+    overflow: hidden; display: flex; flex-direction: column;
+  }
+
+  /* 認証ゲート */
+  #authGate {
+    position: fixed; inset: 0; background: radial-gradient(circle at center, #1e293b 0%, #090d16 100%);
+    z-index: 9999; display: flex; align-items: center; justify-content: center; padding: 16px;
+  }
+  .auth-box {
+    background: var(--bg-panel); border: 1px solid var(--border); border-radius: 16px;
+    padding: 28px; width: 100%; max-width: 420px; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.75);
+  }
+  .auth-box h1 { margin: 0 0 6px; font-size: 1.35rem; text-align: center; color: #60a5fa; letter-spacing: 0.05em; }
+  .auth-sub { text-align: center; font-size: 0.8rem; color: var(--text-muted); margin-bottom: 20px; }
+  .form-group { margin-bottom: 14px; }
+  .form-group label { display: block; font-size: 0.8rem; font-weight: bold; margin-bottom: 5px; color: #cbd5e1; }
+  .form-control {
+    width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border);
+    background: #0f172a; color: #fff; font-size: 0.95rem;
+  }
+  .role-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-top: 6px; }
+  .role-btn {
+    padding: 10px 4px; border-radius: 8px; border: 1px solid var(--border);
+    background: #0f172a; color: var(--text-muted); font-size: 0.78rem; font-weight: bold;
+    cursor: pointer; text-align: center; transition: 0.2s;
+  }
+  .role-btn.active { background: var(--primary); color: #fff; border-color: #60a5fa; }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    padding: 9px 14px; border-radius: 8px; border: none; font-weight: bold;
+    font-size: 0.85rem; cursor: pointer; transition: 0.15s; color: #fff; background: var(--bg-card);
+  }
+  .btn:hover { filter: brightness(1.12); }
+  .btn:active { transform: scale(0.97); }
+  .btn-primary { background: var(--primary); }
+  .btn-accent { background: var(--accent); color: #064e3b; }
+  .btn-danger { background: var(--danger); }
+  .btn-warning { background: var(--warning); color: #451a03; }
+  .btn-sm { padding: 6px 10px; font-size: 0.75rem; }
+  .btn-block { width: 100%; padding: 12px; font-size: 1rem; margin-top: 8px; }
+
+  /* ヘッダー＆SNS非投稿バナー */
+  .sns-banner {
+    background: #064e3b; color: #a7f3d0; text-align: center; font-size: 0.75rem;
+    padding: 4px 8px; font-weight: bold; border-bottom: 1px solid #059669; flex-shrink: 0;
+  }
+  header {
+    background: var(--bg-panel); border-bottom: 1px solid var(--border);
+    padding: 8px 12px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; flex-shrink: 0;
+  }
+  .brand-area { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .project-badge { background: #1d4ed8; padding: 4px 10px; border-radius: 6px; font-weight: bold; font-size: 0.85rem; }
+  .sync-status { font-size: 0.75rem; display: flex; align-items: center; gap: 5px; background: #0f172a; padding: 4px 10px; border-radius: 20px; border: 1px solid var(--border); }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); display: inline-block; }
+  .dot.offline { background: var(--warning); }
+  .dot.error { background: var(--danger); }
+  .lock-indicator { background: var(--danger); color: #fff; font-size: 0.75rem; font-weight: bold; padding: 4px 10px; border-radius: 6px; display: none; }
+
+  /* ナビゲーションタブ */
+  nav.main-nav {
+    display: flex; background: #0f172a; border-bottom: 1px solid var(--border); overflow-x: auto; flex-shrink: 0;
+  }
+  .nav-tab {
+    flex: 1; min-width: 120px; padding: 10px 8px; text-align: center; font-size: 0.82rem; font-weight: bold;
+    color: var(--text-muted); border: none; background: transparent; border-bottom: 3px solid transparent; cursor: pointer; white-space: nowrap;
+  }
+  .nav-tab.active { color: #fff; border-bottom-color: var(--primary); background: rgba(59,130,246,0.12); }
+
+  /* メイン領域 */
+  main { flex: 1; overflow: hidden; position: relative; }
+  .view-section { display: none; height: 100%; overflow-y: auto; padding: 14px; }
+  .view-section.active { display: block; }
+  #viewCanvas.active { display: flex; padding: 0; overflow: hidden; }
+
+  /* カード共通 */
+  .card {
+    background: var(--bg-panel); border: 1px solid var(--border); border-radius: 12px;
+    padding: 16px; margin-bottom: 14px;
+  }
+  .card h2 { margin: 0 0 12px; font-size: 1rem; color: #93c5fd; border-bottom: 1px solid var(--border); padding-bottom: 6px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+
+  /* ステップ1：モデルマスター */
+  .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; }
+  .model-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+  .model-table th, .model-table td { border-bottom: 1px solid var(--border); padding: 8px 6px; text-align: left; }
+  .model-table th { color: var(--text-muted); font-size: 0.78rem; }
+  .color-dot { width: 14px; height: 14px; border-radius: 50%; display: inline-block; vertical-align: middle; border: 1px solid #fff; }
+
+  /* ステップ2：Canvasレイアウト */
+  .song-sidebar {
+    width: 210px; background: #131c2e; border-right: 1px solid var(--border);
+    display: flex; flex-direction: column; flex-shrink: 0;
+  }
+  .sidebar-header { padding: 10px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; font-size: 0.8rem; font-weight: bold; }
+  .song-list { flex: 1; overflow-y: auto; padding: 6px; }
+  .song-item {
+    padding: 8px 10px; border-radius: 8px; margin-bottom: 6px; cursor: pointer;
+    background: var(--bg-panel); border: 1px solid transparent; font-size: 0.8rem;
+  }
+  .song-item.active { border-color: var(--primary); background: rgba(59,130,246,0.2); }
+  .song-item-title { font-weight: bold; margin-bottom: 2px; }
+  .song-item-meta { font-size: 0.7rem; color: var(--text-muted); display: flex; justify-content: space-between; }
+
+  .canvas-workspace {
+    flex: 1; display: flex; flex-direction: column; background: #0b1120; position: relative; overflow: hidden;
+  }
+  .canvas-toolbar {
+    background: var(--bg-panel); border-bottom: 1px solid var(--border); padding: 6px 10px;
+    display: flex; flex-wrap: wrap; gap: 6px; align-items: center; z-index: 10;
+  }
+  .tool-group { display: flex; gap: 4px; align-items: center; border-right: 1px solid var(--border); padding-right: 6px; }
+  .tool-group:last-child { border-right: none; }
+  .canvas-meta-bar {
+    background: #162033; padding: 6px 12px; border-bottom: 1px solid var(--border);
+    display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 0.8rem;
+  }
+  .canvas-meta-bar input {
+    background: #0f172a; border: 1px solid var(--border); color: #fff; padding: 4px 8px; border-radius: 6px; font-size: 0.8rem;
+  }
+
+  #stageContainer {
+    flex: 1; position: relative; overflow: hidden; touch-action: none; user-select: none;
+    background-image: radial-gradient(#334155 1px, transparent 1px); background-size: 20px 20px;
+  }
+  canvas#mainCanvas { display: block; width: 100%; height: 100%; touch-action: none; }
+
+  /* 右サイド：Canvas直結モデルドック */
+  .model-dock {
+    width: 260px; background: var(--bg-panel); border-left: 1px solid var(--border);
+    display: flex; flex-direction: column; flex-shrink: 0;
+  }
+  .dock-tabs { display: flex; border-bottom: 1px solid var(--border); }
+  .dock-tab { flex: 1; padding: 8px 4px; font-size: 0.75rem; font-weight: bold; background: transparent; color: var(--text-muted); border: none; cursor: pointer; }
+  .dock-tab.active { color: #fff; background: var(--bg-card); border-bottom: 2px solid var(--primary); }
+  .dock-body { flex: 1; overflow-y: auto; padding: 8px; }
+  .range-tabs { display: flex; gap: 3px; margin-bottom: 6px; flex-wrap: wrap; }
+  .range-tab { padding: 3px 6px; font-size: 0.68rem; border-radius: 4px; border: 1px solid var(--border); background: #0f172a; color: var(--text-muted); cursor: pointer; }
+  .range-tab.active { background: var(--primary); color: #fff; }
+  .dock-model-card {
+    background: #0f172a; border: 1px solid var(--border); border-radius: 8px; padding: 7px 8px;
+    margin-bottom: 6px; display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    cursor: pointer; transition: 0.15s;
+  }
+  .dock-model-card.selected { border-color: var(--accent); background: rgba(16,185,129,0.18); }
+  .dock-model-card.placed { opacity: 0.72; }
+
+  /* 長押しコンテキストメニュー（操作性強化版） */
+  #contextMenu {
+    position: fixed; z-index: 7000; background: #1e293b; border: 2px solid #60a5fa;
+    border-radius: 14px; padding: 14px; width: 265px; box-shadow: 0 20px 40px rgba(0,0,0,0.85);
+    display: none; touch-action: auto; user-select: auto;
+  }
+  #contextMenu h4 { margin: 0 0 10px; font-size: 0.88rem; color: #93c5fd; border-bottom: 1px solid var(--border); padding-bottom: 6px; display: flex; justify-content: space-between; align-items: center; }
+  .ctx-row { margin-bottom: 10px; font-size: 0.78rem; }
+  .ctx-slider-wrap { display: flex; align-items: center; gap: 6px; margin-top: 4px; }
+  .ctx-slider-wrap input[type="range"] { flex: 1; height: 24px; accent-color: #3b82f6; cursor: pointer; }
+  .ctx-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+
+  /* モーダル */
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.75); z-index: 8000;
+    display: none; align-items: center; justify-content: center; padding: 16px;
+  }
+  .modal-box {
+    background: var(--bg-panel); border: 1px solid var(--border); border-radius: 12px;
+    padding: 20px; width: 100%; max-width: 480px; max-height: 90vh; overflow-y: auto;
+  }
+
+  /* アラート枠 */
+  .ng-alert-box {
+    background: rgba(239,68,68,0.15); border: 2px solid var(--danger); border-radius: 10px;
+    padding: 12px; margin-bottom: 12px;
+  }
+  .ng-alert-box h3 { margin: 0 0 6px; color: #fca5a5; font-size: 0.9rem; }
+
+  /* スマホレスポンシブ調整 */
+  @media (max-width: 820px) {
+    #viewCanvas.active { flex-direction: column; overflow-y: auto; }
+    .song-sidebar { width: 100%; height: auto; max-height: 110px; border-right: none; border-bottom: 1px solid var(--border); }
+    .song-list { display: flex; gap: 6px; overflow-x: auto; }
+    .song-item { min-width: 140px; margin-bottom: 0; }
+    #stageContainer { min-height: 380px; }
+    .model-dock { width: 100%; height: 260px; border-left: none; border-top: 1px solid var(--border); }
+  }
+
+  /* 一発印刷用レイアウト */
+  #printArea { display: none; }
+  @media print {
+    html, body { background: #fff !important; color: #000 !important; height: auto !important; overflow: visible !important; }
+    .sns-banner, header, nav.main-nav, main, #authGate, #contextMenu, .modal-backdrop { display: none !important; }
+    #printArea { display: block !important; width: 100%; padding: 0; margin: 0; color: #000; }
+    .print-page { page-break-after: always; padding: 10mm; border: 1px solid #ccc; margin-bottom: 10mm; }
+    .print-page:last-child { page-break-after: auto; }
+    .print-header { border-bottom: 2px solid #000; padding-bottom: 6px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: flex-end; }
+    .print-table { width: 100%; border-collapse: collapse; font-size: 11px; margin-top: 8px; }
+    .print-table th, .print-table td { border: 1px solid #333; padding: 5px; text-align: left; }
+    .print-table th { background: #eee !important; -webkit-print-color-adjust: exact; }
+    .print-canvas-img { max-width: 100%; max-height: 135mm; border: 1px solid #333; display: block; margin: 8px auto; }
+    .print-ng-box { border: 2px solid #000; padding: 8px; margin: 8px 0; background: #f9f9f9 !important; -webkit-print-color-adjust: exact; }
+  }
+</style>
+</head>
+<body>
+
+<!-- 認証ゲート（自動入力なし・本番認証仕様） -->
+<div id="authGate">
+  <div class="auth-box">
+    <h1>🎬 DIRECTION HUB</h1>
+    <div class="auth-sub">高校生ファッションショー 撮影・記録・広報 水平統合システム</div>
+    <form onsubmit="event.preventDefault(); handleLogin();" autocomplete="off">
+      <div class="form-group">
+        <label>共通プロジェクトID</label>
+        <input type="text" id="loginId" class="form-control" value="" placeholder="共通IDを入力" required autocomplete="off">
+      </div>
+      <div class="form-group">
+        <label>共通パスワード</label>
+        <input type="password" id="loginPw" class="form-control" value="" placeholder="共通パスワードを入力" required autocomplete="off">
+      </div>
+      <div class="form-group">
+        <label>あなたの役割を選択</label>
+        <div class="role-grid">
+          <button type="button" class="role-btn active" data-role="student" onclick="selectRole('student')">🎨 担当生徒</button>
+          <button type="button" class="role-btn" data-role="teacher" onclick="selectRole('teacher')">📋 担当教員</button>
+          <button type="button" class="role-btn" data-role="staff" onclick="selectRole('staff')">🎥 撮影・広報</button>
+        </div>
+      </div>
+      <button type="submit" class="btn btn-primary btn-block">🔓 プロジェクト空間へ入室</button>
+    </form>
+    <div style="text-align:center; font-size:0.72rem; color:#94a3b8; margin-top:14px;">
+      ※本撮影データはSNSへ一切投稿しないクローズド運用専用です
+    </div>
+  </div>
+</div>
+
+<!-- SNS非投稿ポリシー固定バナー -->
+<div class="sns-banner">
+  🛡️ 【重要方針】本イベントの撮影データはSNSへ一切投稿しません（公式記録・校内掲示・パンフレット・記念配布専用）
+</div>
+
+<!-- 共通ヘッダー -->
+<header>
+  <div class="brand-area">
+    <span class="project-badge" id="headerProjectId">AmAkAse-fs.edu</span>
+    <span class="sync-status"><span class="dot" id="syncDot"></span><span id="syncText">Firebase直接接続待機</span></span>
+    <span class="lock-indicator" id="lockBadge">🔒 本番確定ロック中（閲覧専用）</span>
+  </div>
+  <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+    <span id="currentRoleBadge" style="font-size:0.78rem; background:#334155; padding:4px 8px; border-radius:6px;">役割: 担当生徒</span>
+    <button class="btn btn-sm" onclick="forcePullFirebase()">🔄 最新同期</button>
+    <button class="btn btn-sm" onclick="openModal('syncModal')">☁️ 同期・管理設定</button>
+    <button class="btn btn-sm btn-danger" onclick="logout()">ログアウト</button>
+  </div>
+</header>
+
+<!-- メインナビゲーション -->
+<nav class="main-nav">
+  <button class="nav-tab active" onclick="switchTab('viewModels', this)">1. モデル登録（生徒）</button>
+  <button class="nav-tab" onclick="switchTab('viewCanvas', this)">2. Canvas演出設計（生徒）</button>
+  <button class="nav-tab" onclick="switchTab('viewTeacher', this)">3. 管理・NG確認（教員）</button>
+  <button class="nav-tab" onclick="switchTab('viewDirector', this)">4. 撮影統合ビュー（広報）</button>
+  <button class="nav-tab" onclick="switchTab('viewExport', this)">5. 一発印刷・データ出力</button>
+</nav>
+
+<main>
+  <!-- 画面1：モデルマスター登録 -->
+  <section id="viewModels" class="view-section active">
+    <div class="grid-2">
+      <div class="card">
+        <h2>➕ モデル手動追加（自動連番・上限なし）</h2>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <input type="text" id="newModelName" class="form-control" style="flex:1; min-width:140px;" placeholder="氏名またはあだ名（例：佐藤 葵）">
+          <input type="text" id="newModelFeature" class="form-control" style="flex:2; min-width:180px;" placeholder="衣装の特徴（例：赤ドレス・背中リボン）">
+          <input type="color" id="newModelColor" value="#3b82f6" style="width:44px; height:40px; border:none; border-radius:8px; background:transparent; cursor:pointer;" title="識別カラー">
+          <button class="btn btn-primary" onclick="addModelManual()">追加</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>📥 スプレッドシートURL / CSV一括自動設定</h2>
+        <div style="display:flex; gap:6px; margin-bottom:8px;">
+          <input type="text" id="sheetUrlInput" class="form-control" placeholder="Googleスプレッドシート共有URLを貼り付け">
+          <button class="btn btn-accent" onclick="importFromSheetUrl()">URL読込</button>
+        </div>
+        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+          <input type="file" id="csvFileInput" accept=".csv,.txt" style="font-size:0.78rem; color:#cbd5e1;" onchange="importFromCsv(event)">
+          <span style="font-size:0.72rem; color:var(--text-muted);">※1列目:氏名, 2列目:衣装特徴</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>
+        <span>👗 登録済みモデル一覧（全 <span id="modelCountBadge">0</span> 名）</span>
+        <button class="btn btn-primary" onclick="switchTab('viewCanvas', document.querySelectorAll('.nav-tab')[1])">ステージCanvas演出設計へ進む ➔</button>
+      </h2>
+      <div style="overflow-x:auto;">
+        <table class="model-table">
+          <thead>
+            <tr>
+              <th style="width:65px;">No.</th>
+              <th style="width:45px;">色</th>
+              <th>氏名（ステージネーム）</th>
+              <th>衣装の特徴（色・アクセントパーツ等）</th>
+              <th style="width:125px;">操作</th>
+            </tr>
+          </thead>
+          <tbody id="modelTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- 画面2：Notion型階層管理 × Canva型空白ホワイトボード -->
+  <section id="viewCanvas" class="view-section">
+    <!-- 左：曲シート階層管理 -->
+    <aside class="song-sidebar">
+      <div class="sidebar-header">
+        <span>🎵 曲・シーン一覧</span>
+        <button class="btn btn-sm btn-primary" onclick="addSongSheet()">＋曲追加</button>
+      </div>
+      <div class="song-list" id="songList"></div>
+    </aside>
+
+    <!-- 中央：Canvasワークスペース -->
+    <div class="canvas-workspace">
+      <div class="canvas-meta-bar">
+        <label>曲名:</label>
+        <input type="text" id="songTitleInput" style="width:150px;" oninput="updateCurrentSongMeta()">
+        <label>尺:</label>
+        <input type="text" id="songDurationInput" style="width:65px;" placeholder="03:00" oninput="updateCurrentSongMeta()">
+        <label>照明・音響メモ:</label>
+        <input type="text" id="songCueInput" style="flex:1; min-width:160px;" placeholder="例：サビ(1:15)で赤スポット・スモーク" oninput="updateCurrentSongMeta()">
+        <button class="btn btn-sm" onclick="duplicateCurrentSong()">📋 曲複製</button>
+        <button class="btn btn-sm btn-danger" onclick="deleteCurrentSong()">🗑️ 曲削除</button>
+      </div>
+
+      <div class="canvas-toolbar">
+        <div class="tool-group">
+          <button class="btn btn-sm btn-primary" id="modeSelectBtn" onclick="setToolMode('select')">👆 選択・移動</button>
+          <button class="btn btn-sm" id="modePanBtn" onclick="setToolMode('pan')">✋ 画面パン</button>
+          <button class="btn btn-sm" id="modeArrowBtn" onclick="setToolMode('arrow')">➡️ 動線描画</button>
+        </div>
+        <div class="tool-group">
+          <button class="btn btn-sm" onclick="addStagePart('mainStage')">＋ステージ</button>
+          <button class="btn btn-sm" onclick="addStagePart('runway')">＋花道</button>
+          <button class="btn btn-sm" onclick="addStagePart('gate')">＋登場口</button>
+          <button class="btn btn-sm" onclick="addStagePart('audience')">＋客席</button>
+        </div>
+        <div class="tool-group">
+          <button class="btn btn-sm btn-warning" onclick="addMarker('pose')">★ ポーズ</button>
+          <button class="btn btn-sm btn-accent" onclick="addMarker('camera')">📷 カメラ寄り</button>
+          <button class="btn btn-sm" onclick="addMarker('order')">🔢 登場順</button>
+        </div>
+        <div class="tool-group">
+          <button class="btn btn-sm" onclick="changeZoom(-0.15)">－</button>
+          <span id="zoomLabel" style="font-size:0.75rem; min-width:42px; text-align:center;">100%</span>
+          <button class="btn btn-sm" onclick="changeZoom(0.15)">＋</button>
+          <button class="btn btn-sm" onclick="resetZoom()">100%</button>
+        </div>
+        <div class="tool-group">
+          <button class="btn btn-sm" id="selectedMenuBtn" onclick="openSelectedContextMenu()">⚙️ 選択中サイズ・設定</button>
+          <button class="btn btn-sm" onclick="autoAlignModels()">📐 横整列</button>
+        </div>
+      </div>
+
+      <div id="stageContainer">
+        <canvas id="mainCanvas"></canvas>
+      </div>
+    </div>
+
+    <!-- 右：Canvas直結モデルリスト＆グループマッピング -->
+    <aside class="model-dock">
+      <div class="dock-tabs">
+        <button class="dock-tab active" onclick="switchDockTab('models', this)">👗 モデル挿入</button>
+        <button class="dock-tab" onclick="switchDockTab('group', this)">⚡ 一括グループ</button>
+      </div>
+
+      <!-- ドックタブA：モデル挿入 -->
+      <div id="dockModels" class="dock-body">
+        <div style="display:flex; gap:4px; margin-bottom:6px;">
+          <button class="btn btn-sm" id="rapidModeBtn" style="flex:1;" onclick="toggleRapidPlace()">⚡ 連続配置: OFF</button>
+          <select id="iconScaleSelect" class="form-control" style="width:88px; padding:4px; font-size:0.72rem;" onchange="changeGlobalModelScale(this.value)">
+            <option value="1">標準サイズ</option>
+            <option value="0.75">中(20名)</option>
+            <option value="0.55">小(40名)</option>
+          </select>
+        </div>
+        <input type="text" id="dockSearchInput" class="form-control" style="padding:5px 8px; font-size:0.78rem; margin-bottom:6px;" placeholder="番号・名前・衣装で検索..." oninput="renderModelDock()">
+        <div class="range-tabs" id="rangeTabs"></div>
+        <div style="font-size:0.7rem; color:#93c5fd; margin-bottom:6px;">
+          💡 カード選択後Canvasタップ、または「＋挿入」。長押し・右クリックでサイズ調整やロック設定。
+        </div>
+        <div id="dockModelList"></div>
+      </div>
+
+      <!-- ドックタブB：簡単グループマッピング -->
+      <div id="dockGroup" class="dock-body" style="display:none;">
+        <div style="font-size:0.76rem; color:#cbd5e1; margin-bottom:8px;">
+          何番から何番までがまとめて移動・ポージングするかを一括設定し、Canvasへ代表ルートを描画します。
+        </div>
+        <div class="form-group">
+          <label>開始ナンバー</label>
+          <select id="grpStartNo" class="form-control" style="padding:6px; font-size:0.8rem;"></select>
+        </div>
+        <div class="form-group">
+          <label>終了ナンバー</label>
+          <select id="grpEndNo" class="form-control" style="padding:6px; font-size:0.8rem;"></select>
+        </div>
+        <div class="form-group">
+          <label>グループカラー</label>
+          <input type="color" id="grpColor" value="#f59e0b" style="width:100%; height:32px; border:none; border-radius:6px;">
+        </div>
+        <div class="form-group">
+          <label>移動・ポージング指示</label>
+          <input type="text" id="grpAction" class="form-control" style="padding:6px; font-size:0.8rem;" placeholder="例：花道先端で3秒停止・振り返りポーズ">
+        </div>
+        <div class="form-group">
+          <label><input type="checkbox" id="grpCamFlag" checked> 📷 シャッターチャンス（カメラ寄り）を含める</label>
+        </div>
+        <button class="btn btn-warning btn-block" onclick="startGroupRouteDraw()">✏️ Canvas上にグループ動線を描く</button>
+        <hr style="border-color:var(--border); margin:12px 0;">
+        <div style="font-size:0.78rem; font-weight:bold; margin-bottom:6px;">登録済みグループ指示</div>
+        <div id="groupListDisplay"></div>
+      </div>
+    </aside>
+  </section>
+
+  <!-- 画面3：担当教員用・3分完結確認シート -->
+  <section id="viewTeacher" class="view-section">
+    <div class="grid-2">
+      <div class="card">
+        <h2>📞 1. 連絡体制・スケジュール</h2>
+        <div class="form-group">
+          <label>主担当教員名</label>
+          <input type="text" id="t_teacherName" class="form-control" oninput="saveTeacherField('teacherName', this.value)">
+        </div>
+        <div class="form-group">
+          <label>当日緊急連絡先（PHS・直通等）</label>
+          <input type="text" id="t_contact" class="form-control" oninput="saveTeacherField('contact', this.value)">
+        </div>
+        <div class="form-group">
+          <label>生徒側代表者名</label>
+          <input type="text" id="t_studentRep" class="form-control" oninput="saveTeacherField('studentRep', this.value)">
+        </div>
+        <div class="form-group">
+          <label>リハーサル（ゲネプロ）日時・撮影立ち入り可否</label>
+          <input type="text" id="t_rehearsal" class="form-control" placeholder="例：前日 15:30〜 撮影立ち入り可" oninput="saveTeacherField('rehearsal', this.value)">
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>🛡️ 2. 記録使用範囲・安全管理・機材制限</h2>
+        <div class="form-group">
+          <label>使用予定媒体（SNS投稿は一切なし）</label>
+          <div style="display:flex; flex-wrap:wrap; gap:10px; font-size:0.85rem;">
+            <label><input type="checkbox" id="t_med_pamph" onchange="saveTeacherMedia()"> 学校パンフレット</label>
+            <label><input type="checkbox" id="t_med_web" onchange="saveTeacherMedia()"> 公式Webサイト</label>
+            <label><input type="checkbox" id="t_med_board" onchange="saveTeacherMedia()"> 校内掲示</label>
+            <label><input type="checkbox" id="t_med_gift" onchange="saveTeacherMedia()"> 生徒記念配布</label>
+            <label><input type="checkbox" id="t_med_arch" onchange="saveTeacherMedia()"> 記録アーカイブ</label>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>撮影許可エリア・三脚・フラッシュ・電源の制限</label>
+          <input type="text" id="t_areaRules" class="form-control" placeholder="例：客席後方・最前列可／フラッシュ不可／下手電源借用可" oninput="saveTeacherField('areaRules', this.value)">
+        </div>
+        <div class="ng-alert-box">
+          <h3>🚨 立ち入り禁止・機材設置NGエリア（避難経路・生徒動線等）</h3>
+          <input type="text" id="t_ngAreas" class="form-control" style="border-color:var(--danger);" placeholder="例：客席中央通路および下手非常口前は機材設置厳禁" oninput="saveTeacherField('ngAreas', this.value)">
+        </div>
+        <div class="form-group">
+          <label>エンドロール・広報物への必須記載クレジット／納品要望</label>
+          <input type="text" id="t_credits" class="form-control" placeholder="例：協力企業名・集合写真および舞台裏オフショット希望" oninput="saveTeacherField('credits', this.value)">
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>⚠️ 3. リアルタイム同期モデル一覧：映り込みNG設定（ワンタップ切替）</h2>
+      <p style="font-size:0.8rem; color:var(--text-muted); margin-top:0;">
+        生徒が登録・並び替えしたモデル名簿とリアルタイムに連動しています。映り込みNGの生徒がいる場合はボタンをタップして「🔴 映り込みNG」に切り替えてください。
+      </p>
+      <div style="overflow-x:auto;">
+        <table class="model-table">
+          <thead>
+            <tr>
+              <th style="width:65px;">No.</th>
+              <th>氏名</th>
+              <th>衣装の特徴</th>
+              <th style="width:140px;">撮影可否ステータス</th>
+              <th>教員からの配慮メモ（引きのみ可など）</th>
+            </tr>
+          </thead>
+          <tbody id="teacherModelBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- 画面4：撮影・広報ディレクター用 水平統合コックピット -->
+  <section id="viewDirector" class="view-section">
+    <div class="ng-alert-box" id="directorAlertPanel">
+      <h3>🚨 【教員シートからの重要アラート自動集約】</h3>
+      <div id="directorAlertContent" style="font-size:0.85rem; line-height:1.5;"></div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h2>🎥 曲別統合タイムライン ＆ カメラ割りメモ</h2>
+        <div id="directorTimelineList"></div>
+      </div>
+      <div class="card">
+        <h2>🗺️ 選択中の曲：統合ステージ図面プレビュー</h2>
+        <div style="margin-bottom:8px; display:flex; gap:6px; flex-wrap:wrap;" id="directorSongSelector"></div>
+        <div style="background:#0b1120; border:1px solid var(--border); border-radius:8px; padding:8px; text-align:center;">
+          <img id="directorCanvasPreview" style="max-width:100%; max-height:360px; border-radius:6px;" alt="ステージ図面プレビュー">
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 画面5：一発印刷 ＆ データ出力 -->
+  <section id="viewExport" class="view-section">
+    <div class="card">
+      <h2>🖨️ 一発印刷エンジン（ブラウザ印刷／PDF保存最適化）</h2>
+      <p style="font-size:0.82rem; color:var(--text-muted);">
+        画面のボタンや入力枠を自動的に非表示にし、A4用紙に美しく収まる専用レイアウトで一発出力します。
+      </p>
+      <div style="display:flex; flex-wrap:wrap; gap:10px;">
+        <button class="btn btn-primary" onclick="executePrint('student')">🖨️ 担当生徒用：全曲演出シートを一発印刷</button>
+        <button class="btn btn-accent" onclick="executePrint('teacher')">🖨️ 担当教員用：確認・安全管理シートを一発印刷</button>
+        <button class="btn btn-warning" onclick="executePrint('all')">🖨️ 撮影ディレクター用：全水平統合台本を一発印刷</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>💾 編集用CSV出力 ＆ オフライン水平統合バックアップ</h2>
+      <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:center;">
+        <button class="btn" onclick="exportCsv()">📊 モデル＆曲順一覧をCSVダウンロード</button>
+        <button class="btn" onclick="exportJsonBackup()">📦 プロジェクト統合データ(.json)を保存</button>
+        <label class="btn" style="cursor:pointer;">
+          📂 統合データ(.json)を読み込み
+          <input type="file" accept=".json" style="display:none;" onchange="importJsonBackup(event)">
+        </label>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- オブジェクト長押しコンテキストメニュー（スライダー＆ボタン両対応） -->
+<div id="contextMenu" onpointerdown="event.stopPropagation()" ontouchstart="event.stopPropagation()">
+  <h4>
+    <span id="ctxTitle">オブジェクト設定</span>
+    <button class="btn btn-sm" style="padding:2px 7px;" onclick="closeContextMenu()">✕</button>
+  </h4>
+  <div class="ctx-row">
+    <label>全体サイズ: <strong id="ctxScaleVal">100%</strong></label>
+    <div class="ctx-slider-wrap">
+      <button type="button" class="btn btn-sm" onclick="stepSelectedScale(-0.1)">－</button>
+      <input type="range" id="ctxScaleSlider" min="0.4" max="2.5" step="0.05" value="1" oninput="updateSelectedScale(this.value)">
+      <button type="button" class="btn btn-sm" onclick="stepSelectedScale(0.1)">＋</button>
+    </div>
+  </div>
+  <div class="ctx-row" id="ctxDimRow" style="display:none;">
+    <label>個別サイズ（幅 W × 高さ H）</label>
+    <div style="display:flex; gap:6px; margin-top:4px;">
+      <input type="number" id="ctxWidthInput" class="form-control" style="padding:4px 6px; font-size:0.78rem;" step="10" min="30" oninput="updateSelectedDims()">
+      <input type="number" id="ctxHeightInput" class="form-control" style="padding:4px 6px; font-size:0.78rem;" step="10" min="20" oninput="updateSelectedDims()">
+    </div>
+  </div>
+  <div class="ctx-row" id="ctxTextRow" style="display:none;">
+    <label>ラベル・指示テキスト</label>
+    <input type="text" id="ctxTextInput" class="form-control" style="padding:5px 8px; font-size:0.8rem;" oninput="updateSelectedText(this.value)">
+  </div>
+  <div class="ctx-btns">
+    <button type="button" class="btn btn-sm" id="ctxLockBtn" onclick="toggleSelectedLock()">🔓 ロック: OFF</button>
+    <button type="button" class="btn btn-sm" id="ctxGrayBtn" onclick="toggleSelectedGray()">🌫️ グレー: OFF</button>
+    <button type="button" class="btn btn-sm" onclick="rotateSelectedObj()">🔄 45°回転</button>
+    <button type="button" class="btn btn-sm" onclick="bringSelectedFront()">⬆️ 最前面へ</button>
+    <button type="button" class="btn btn-sm btn-danger" style="grid-column:span 2;" onclick="deleteSelectedObj()">🗑️ このオブジェクトを削除</button>
+  </div>
+</div>
+
+<!-- クラウド同期・管理設定モーダル -->
+<div id="syncModal" class="modal-backdrop">
+  <div class="modal-box">
+    <h3 style="margin-top:0; color:#60a5fa;">☁️ Firebase直接通信 ＆ 本番管理設定</h3>
+    <div class="form-group">
+      <label>接続先 Firebase Realtime Database URL（直接組込済）</label>
+      <input type="text" id="fbUrlInput" class="form-control" value="https://amako-kasei-fs-default-rtdb.firebaseio.com">
+    </div>
+    <div style="display:flex; gap:8px; margin-bottom:14px;">
+      <button class="btn btn-primary" style="flex:1;" onclick="saveFirebaseConfig()">再接続・同期開始</button>
+      <button class="btn" onclick="forcePullFirebase()">🔄 最新データ強制取得</button>
+    </div>
+    <hr style="border-color:var(--border);">
+    <div class="form-group">
+      <label>🔒 本番確定ロック（生徒・教員の誤タップ編集防止）</label>
+      <button class="btn btn-warning btn-block" id="toggleLockBtn" onclick="toggleProductionLock()">本番確定ロックを切り替える</button>
+    </div>
+    <div class="form-group">
+      <label>🧪 動作確認用（管理者向け）</label>
+      <button class="btn btn-sm" style="width:100%;" onclick="loadSampleData40()">✨ 40名テストデータを読み込む（現在のデータを上書き）</button>
+    </div>
+    <button class="btn btn-block" onclick="closeModal('syncModal')">閉じる</button>
+  </div>
+</div>
+
+<!-- 一発印刷専用コンテナ -->
+<div id="printArea"></div>
+
+<script>
+// ==========================================
+// 1. 本番定数＆アプリケーション状態
+// ==========================================
+const FIXED_AUTH_ID = "AmAkAse-fs.edu";
+const FIXED_AUTH_PW = "AMakoU-KAsEiKa*00/fs";
+const FIREBASE_DB_URL = "https://amako-kasei-fs-default-rtdb.firebaseio.com/";
+const STORAGE_KEY = "fs_hub_prod_release_v2";
+
+let appState = {
+  fbUrl: FIREBASE_DB_URL,
+  locked: false,
+  models: [],
+  songs: [
+    {
+      id: "s_1",
+      title: "1曲目：Opening",
+      duration: "03:00",
+      cue: "",
+      cameraMemo: "",
+      objects: [],
+      groups: []
+    }
+  ],
+  teacher: {
+    teacherName: "",
+    contact: "",
+    studentRep: "",
+    rehearsal: "",
+    media: { pamph: true, web: true, board: false, gift: true, arch: true },
+    areaRules: "",
+    ngAreas: "",
+    credits: ""
+  }
+};
+
+let currentRole = "student";
+let currentSongId = "s_1";
+let selectedDockModelId = null;
+let rapidPlaceMode = false;
+let currentRangeFilter = "all";
+let globalModelScale = 1;
+
+// Canvas操作状態
+let toolMode = "select"; // select | pan | arrow | groupArrow
+let zoomLevel = 1;
+let panOffset = { x: 0, y: 0 };
+let selectedObjId = null;
+let isDragging = false;
+let dragStart = { x: 0, y: 0 };
+let objStartPos = { x: 0, y: 0 };
+let longPressTimer = null;
+let draftArrowPoints = [];
+let pendingGroupConfig = null;
+let fbEventSource = null;
+let isRemoteUpdating = false;
+
+window.addEventListener("DOMContentLoaded", () => {
+  loadLocalState();
+  initCanvasEvents();
+  renderAll();
+});
+
+window.addEventListener("focus", () => {
+  if (document.getElementById("authGate").style.display === "none") {
+    forcePullFirebase();
+  }
+});
+
+function loadLocalState() {
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      if (parsed && Array.isArray(parsed.models) && Array.isArray(parsed.songs) && parsed.songs.length > 0) {
+        appState = { ...appState, ...parsed };
+      }
+    }
+  } catch (e) { console.warn("Local load skipped", e); }
+  appState.fbUrl = appState.fbUrl || FIREBASE_DB_URL;
+  document.getElementById("fbUrlInput").value = appState.fbUrl;
+  if (!appState.songs.find(s => s.id === currentSongId) && appState.songs.length > 0) {
+    currentSongId = appState.songs[0].id;
+  }
+}
+
+function saveLocalState() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+  } catch (e) { console.warn("Local save failed", e); }
+}
+
+// ==========================================
+// 2. Firebase Realtime Database 直接通信エンジン
+// ==========================================
+function getProjectDbPath() {
+  const safeId = FIXED_AUTH_ID.replace(/[.#$\[\]]/g, "_");
+  const base = (appState.fbUrl || FIREBASE_DB_URL).replace(/\/$/, "");
+  return `${base}/projects/${safeId}`;
+}
+
+function initFirebaseSync() {
+  const dot = document.getElementById("syncDot");
+  const txt = document.getElementById("syncText");
+  if (!appState.fbUrl) {
+    dot.className = "dot offline";
+    txt.textContent = "ローカル自動保存モード";
+    return;
+  }
+  if (fbEventSource) fbEventSource.close();
+
+  const url = `${getProjectDbPath()}.json`;
+  try {
+    fbEventSource = new EventSource(url);
+    fbEventSource.onopen = () => {
+      dot.className = "dot";
+      txt.textContent = "Firebaseリアルタイム同期中";
+    };
+    const handleRemoteEvent = (e) => {
+      try {
+        const msg = JSON.parse(e.data);
+        if (msg.path === "/" && msg.data) {
+          applyRemoteData(msg.data);
+        } else if (msg.path !== "/" && msg.data !== null) {
+          forcePullFirebase();
+        }
+      } catch (err) { console.warn("SSE parse error", err); }
+    };
+    fbEventSource.addEventListener("put", handleRemoteEvent);
+    fbEventSource.addEventListener("patch", handleRemoteEvent);
+    fbEventSource.onerror = () => {
+      dot.className = "dot offline";
+      txt.textContent = "オフライン保護中（自動再接続待機）";
+    };
+  } catch (err) {
+    dot.className = "dot error";
+    txt.textContent = "同期接続エラー（ローカル保存動作）";
+  }
+}
+
+function applyRemoteData(data) {
+  isRemoteUpdating = true;
+  if (Array.isArray(data.models)) appState.models = data.models;
+  if (Array.isArray(data.songs) && data.songs.length > 0) {
+    appState.songs = data.songs.map(s => ({
+      ...s,
+      objects: Array.isArray(s.objects) ? s.objects : [],
+      groups: Array.isArray(s.groups) ? s.groups : []
+    }));
+  }
+  if (data.teacher) appState.teacher = { ...appState.teacher, ...data.teacher };
+  if (typeof data.locked === "boolean") appState.locked = data.locked;
+  if (!appState.songs.find(s => s.id === currentSongId)) {
+    currentSongId = appState.songs[0].id;
+  }
+  saveLocalState();
+  renderAll();
+  isRemoteUpdating = false;
+}
+
+async function syncNodeToFirebase(nodeName, dataPayload) {
+  saveLocalState();
+  if (isRemoteUpdating || !appState.fbUrl) return;
+  try {
+    const res = await fetch(`${getProjectDbPath()}/${nodeName}.json`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(dataPayload)
+    });
+    if (res.ok) {
+      document.getElementById("syncDot").className = "dot";
+      document.getElementById("syncText").textContent = "Firebaseリアルタイム同期中";
+    }
+  } catch (e) {
+    document.getElementById("syncDot").className = "dot offline";
+    document.getElementById("syncText").textContent = "オフライン保存済（再接続待ち）";
+  }
+}
+
+async function forcePullFirebase() {
+  if (!appState.fbUrl) return;
+  try {
+    const res = await fetch(`${getProjectDbPath()}.json`);
+    if (!res.ok) return;
+    const data = await res.json();
+    if (data) {
+      applyRemoteData(data);
+    } else {
+      await syncNodeToFirebase("models", appState.models);
+      await syncNodeToFirebase("songs", appState.songs);
+      await syncNodeToFirebase("teacher", appState.teacher);
+      await syncNodeToFirebase("locked", appState.locked);
+    }
+  } catch (e) { console.warn("Pull error", e); }
+}
+
+function saveFirebaseConfig() {
+  appState.fbUrl = document.getElementById("fbUrlInput").value.trim() || FIREBASE_DB_URL;
+  saveLocalState();
+  initFirebaseSync();
+  forcePullFirebase();
+  closeModal("syncModal");
+}
+
+// ==========================================
+// 3. 認証ゲート＆権限・ロック制御
+// ==========================================
+function selectRole(role) {
+  currentRole = role;
+  document.querySelectorAll(".role-btn").forEach(b => {
+    b.classList.toggle("active", b.dataset.role === role);
+  });
+}
+
+function handleLogin() {
+  const id = document.getElementById("loginId").value.trim();
+  const pw = document.getElementById("loginPw").value.trim();
+  if (id === FIXED_AUTH_ID && pw === FIXED_AUTH_PW) {
+    document.getElementById("authGate").style.display = "none";
+    document.getElementById("headerProjectId").textContent = FIXED_AUTH_ID;
+    const roleNames = { student: "🎨 担当生徒", teacher: "📋 担当教員", staff: "🎥 撮影・広報" };
+    document.getElementById("currentRoleBadge").textContent = "役割: " + roleNames[currentRole];
+    document.getElementById("loginId").value = "";
+    document.getElementById("loginPw").value = "";
+    initFirebaseSync();
+    forcePullFirebase();
+    if (currentRole === "teacher") {
+      switchTab("viewTeacher", document.querySelectorAll(".nav-tab")[2]);
+    } else if (currentRole === "staff") {
+      switchTab("viewDirector", document.querySelectorAll(".nav-tab")[3]);
+    }
+  } else {
+    alert("共通プロジェクトIDまたは共通パスワードが正しくありません。");
+  }
+}
+
+function logout() {
+  if (fbEventSource) fbEventSource.close();
+  document.getElementById("loginId").value = "";
+  document.getElementById("loginPw").value = "";
+  document.getElementById("authGate").style.display = "flex";
+}
+
+function toggleProductionLock() {
+  appState.locked = !appState.locked;
+  syncNodeToFirebase("locked", appState.locked);
+  renderAll();
+}
+
+function checkEditable() {
+  if (appState.locked && currentRole !== "staff") {
+    alert("現在「本番確定ロック中」のため編集できません。解除が必要な場合は撮影ディレクターへ連絡してください。");
+    return false;
+  }
+  return true;
+}
+
+// ==========================================
+// 4. タブ切替＆全体レンダリング
+// ==========================================
+function switchTab(viewId, tabEl) {
+  document.querySelectorAll(".view-section").forEach(s => s.classList.remove("active"));
+  document.querySelectorAll(".nav-tab").forEach(t => t.classList.remove("active"));
+  document.getElementById(viewId).classList.add("active");
+  if (tabEl) tabEl.classList.add("active");
+  closeContextMenu();
+  if (viewId === "viewCanvas") {
+    resizeCanvas();
+    drawCanvas();
+  } else if (viewId === "viewDirector") {
+    renderDirectorView();
+  }
+}
+
+function renderAll() {
+  document.getElementById("lockBadge").style.display = appState.locked ? "inline-block" : "none";
+  renderModelTable();
+  renderSongList();
+  renderModelDock();
+  renderGroupSelects();
+  renderTeacherView();
+  updateSelectedButtonHighlight();
+  resizeCanvas();
+  drawCanvas();
+}
+
+function updateSelectedButtonHighlight() {
+  const btn = document.getElementById("selectedMenuBtn");
+  if (btn) {
+    btn.classList.toggle("btn-accent", !!selectedObjId);
+  }
+}
+
+// ==========================================
+// 5. モデルマスター管理
+// ==========================================
+function renderModelTable() {
+  const tbody = document.getElementById("modelTableBody");
+  document.getElementById("modelCountBadge").textContent = appState.models.length;
+  if (appState.models.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:var(--text-muted); padding:20px;">まだモデルが登録されていません。上のフォーム、GoogleスプレッドシートURL、またはCSVファイルから登録してください。</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = appState.models.map((m, idx) => {
+    const noStr = String(idx + 1).padStart(2, "0");
+    return `
+      <tr>
+        <td><strong>No.${noStr}</strong></td>
+        <td><span class="color-dot" style="background:${m.color}"></span></td>
+        <td><input type="text" class="form-control" style="padding:4px 8px; font-size:0.82rem;" value="${escapeHtml(m.name)}" onchange="editModel('${m.id}', 'name', this.value)"></td>
+        <td><input type="text" class="form-control" style="padding:4px 8px; font-size:0.82rem;" value="${escapeHtml(m.feature)}" onchange="editModel('${m.id}', 'feature', this.value)"></td>
+        <td>
+          <button class="btn btn-sm" onclick="moveModelOrder(${idx}, -1)">↑</button>
+          <button class="btn btn-sm" onclick="moveModelOrder(${idx}, 1)">↓</button>
+          <button class="btn btn-sm btn-danger" onclick="deleteModel('${m.id}')">×</button>
+        </td>
+      </tr>
+    `;
+  }).join("");
+}
+
+function addModelManual() {
+  if (!checkEditable()) return;
+  const name = document.getElementById("newModelName").value.trim();
+  const feature = document.getElementById("newModelFeature").value.trim();
+  const color = document.getElementById("newModelColor").value;
+  if (!name) return alert("氏名またはあだ名を入力してください。");
+  appState.models.push({
+    id: "m_" + Date.now() + "_" + Math.floor(Math.random()*1000),
+    name,
+    feature: feature || "標準衣装",
+    color,
+    ng: false,
+    ngNote: ""
+  });
+  document.getElementById("newModelName").value = "";
+  document.getElementById("newModelFeature").value = "";
+  syncNodeToFirebase("models", appState.models);
+  renderAll();
+}
+
+function editModel(id, field, val) {
+  if (!checkEditable()) return renderAll();
+  const m = appState.models.find(x => x.id === id);
+  if (m) {
+    m[field] = val;
+    syncNodeToFirebase("models", appState.models);
+    renderModelDock();
+    renderTeacherView();
+    drawCanvas();
+  }
+}
+
+function moveModelOrder(idx, dir) {
+  if (!checkEditable()) return;
+  const target = idx + dir;
+  if (target < 0 || target >= appState.models.length) return;
+  const temp = appState.models[idx];
+  appState.models[idx] = appState.models[target];
+  appState.models[target] = temp;
+  syncNodeToFirebase("models", appState.models);
+  renderAll();
+}
+
+function deleteModel(id) {
+  if (!checkEditable()) return;
+  if (!confirm("このモデルを削除しますか？")) return;
+  appState.models = appState.models.filter(m => m.id !== id);
+  syncNodeToFirebase("models", appState.models);
+  renderAll();
+}
+
+async function importFromSheetUrl() {
+  if (!checkEditable()) return;
+  const url = document.getElementById("sheetUrlInput").value.trim();
+  const match = url.match(/\/d\/([a-zA-Z0-9-_]+)/);
+  if (!match) return alert("有効なGoogleスプレッドシートのURLを入力してください。");
+  const csvUrl = `https://docs.google.com/spreadsheets/d/${match[1]}/export?format=csv`;
+  try {
+    const res = await fetch(csvUrl);
+    const text = await res.text();
+    parseAndAppendCsv(text);
+  } catch (e) {
+    alert("スプレッドシートの取得に失敗しました。「リンクを知っている全員が閲覧可」になっているか確認するか、CSVファイル添付をご利用ください。");
+  }
+}
+
+function importFromCsv(e) {
+  if (!checkEditable()) return;
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (ev) => parseAndAppendCsv(ev.target.result);
+  reader.readAsText(file);
+}
+
+function parseAndAppendCsv(text) {
+  const lines = text.split(/\r?\n/).filter(l => l.trim());
+  const colors = ["#3b82f6", "#ec4899", "#ef4444", "#f59e0b", "#10b981", "#8b5cf6", "#06b6d4"];
+  let added = 0;
+  lines.forEach((line, i) => {
+    const cols = line.split(",").map(c => c.replace(/^"|"$/g, "").trim());
+    if (!cols[0] || (i === 0 && (cols[0].includes("氏名") || cols[0].includes("名前")))) return;
+    appState.models.push({
+      id: "m_" + Date.now() + "_" + i,
+      name: cols[0],
+      feature: cols[1] || "衣装未設定",
+      color: colors[appState.models.length % colors.length],
+      ng: false,
+      ngNote: ""
+    });
+    added++;
+  });
+  if (added > 0) {
+    syncNodeToFirebase("models", appState.models);
+    renderAll();
+    alert(`${added}名のモデルを一括登録しました！`);
+  }
+}
+
+function loadSampleData40() {
+  if (!confirm("現在のデータをテスト用の40名サンプルデータで上書きしますか？")) return;
+  const surnames = ["佐藤","鈴木","高橋","田中","伊藤","渡辺","山本","中村","小林","加藤","吉田","山田","佐々木","山口","松本","井上","木村","林","斎藤","清水"];
+  const given = ["葵","凛","陽菜","結衣","咲良","美咲","楓","詩織","琴音","彩乃","蓮","湊","樹","悠真","朝陽","大翔","律","海斗","蒼空","陸"];
+  const features = ["赤サテンドレス・背中リボン","白レースワンピ・花冠","黒レザーセットアップ","和洋折衷着物・金帯","ネオンブルージャケット","デニムパッチワークコート","パステルピンクチュール","ゴールドスパンコール衣装"];
+  const colors = ["#3b82f6", "#ec4899", "#ef4444", "#f59e0b", "#10b981", "#8b5cf6", "#06b6d4", "#f97316"];
+
+  appState.models = [];
+  for (let i = 0; i < 40; i++) {
+    appState.models.push({
+      id: "m_sample_" + (i + 1),
+      name: surnames[i % surnames.length] + " " + given[(i * 3) % given.length],
+      feature: features[i % features.length],
+      color: colors[i % colors.length],
+      ng: (i === 6 || i === 22),
+      ngNote: (i === 6) ? "アップ撮影NG・引き画角のみ可" : (i === 22 ? "広報誌掲載不可" : "")
+    });
+  }
+
+  appState.songs = [
+    {
+      id: "s_1",
+      title: "1曲目：クール＆ストリート (No.01-15)",
+      duration: "03:45",
+      cue: "重低音ビート・青と白のストロボ照明",
+      cameraMemo: "花道先端での3秒停止ポーズをBカメでバストアップ狙い",
+      objects: [
+        { id: "o_1", type: "mainStage", x: 160, y: 30, w: 380, h: 100, scale: 1, rot: 0, locked: false, gray: false, text: "メインステージ" },
+        { id: "o_2", type: "runway", x: 295, y: 130, w: 110, h: 250, scale: 1, rot: 0, locked: false, gray: false, text: "花道ランウェイ" },
+        { id: "o_3", type: "marker", markerType: "camera", x: 350, y: 360, w: 130, h: 36, scale: 1, rot: 0, locked: false, gray: false, text: "📷 先端3秒停止!" }
+      ],
+      groups: [
+        {
+          id: "g_1", startNo: 1, endNo: 15, color: "#3b82f6",
+          action: "No.01〜15 連続ウォーキング→先端で3秒ポーズ", camFlag: true,
+          points: [{ x: 220, y: 80 }, { x: 350, y: 140 }, { x: 350, y: 355 }, { x: 480, y: 80 }]
+        }
+      ]
+    },
+    {
+      id: "s_2",
+      title: "フィナーレ：全員集合 (No.01-40)",
+      duration: "04:10",
+      cue: "サビで全照明フル点灯・フィナーレ挨拶",
+      cameraMemo: "Aカメ：ステージ全体引き / Cカメ：中央メイン挨拶寄り",
+      objects: [
+        { id: "o_f1", type: "mainStage", x: 100, y: 40, w: 500, h: 140, scale: 1, rot: 0, locked: false, gray: false, text: "メインステージ（40名展開）" },
+        { id: "o_f2", type: "runway", x: 295, y: 180, w: 110, h: 210, scale: 1, rot: 0, locked: false, gray: false, text: "花道" }
+      ],
+      groups: []
+    }
+  ];
+
+  appState.models.forEach((m, idx) => {
+    const row = Math.floor(idx / 20);
+    const col = idx % 20;
+    appState.songs[1].objects.push({
+      id: "om_" + m.id,
+      type: "model",
+      modelId: m.id,
+      x: 125 + col * 23,
+      y: 75 + row * 45,
+      w: 28, h: 28,
+      scale: 0.65, rot: 0, locked: false, gray: false, text: ""
+    });
+  });
+
+  currentSongId = "s_1";
+  syncNodeToFirebase("models", appState.models);
+  syncNodeToFirebase("songs", appState.songs);
+  closeModal("syncModal");
+  renderAll();
+}
+
+// ==========================================
+// 6. 曲シート管理
+// ==========================================
+function getCurrentSong() {
+  return appState.songs.find(s => s.id === currentSongId) || appState.songs[0];
+}
+
+function renderSongList() {
+  const list = document.getElementById("songList");
+  const cur = getCurrentSong();
+  list.innerHTML = appState.songs.map((s, idx) => `
+    <div class="song-item ${s.id === cur.id ? 'active' : ''}" onclick="selectSong('${s.id}')">
+      <div class="song-item-title">#${idx + 1} ${escapeHtml(s.title)}</div>
+      <div class="song-item-meta"><span>⏱ ${escapeHtml(s.duration)}</span><span>要素:${(s.objects||[]).length}</span></div>
+    </div>
+  `).join("");
+
+  document.getElementById("songTitleInput").value = cur.title;
+  document.getElementById("songDurationInput").value = cur.duration;
+  document.getElementById("songCueInput").value = cur.cue;
+}
+
+function selectSong(id) {
+  currentSongId = id;
+  selectedObjId = null;
+  closeContextMenu();
+  updateSelectedButtonHighlight();
+  renderSongList();
+  renderModelDock();
+  drawCanvas();
+}
+
+function addSongSheet() {
+  if (!checkEditable()) return;
+  const newId = "s_" + Date.now();
+  appState.songs.push({
+    id: newId,
+    title: `新規曲 #${appState.songs.length + 1}`,
+    duration: "03:00",
+    cue: "",
+    cameraMemo: "",
+    objects: [],
+    groups: []
+  });
+  currentSongId = newId;
+  syncNodeToFirebase("songs", appState.songs);
+  renderAll();
+}
+
+function duplicateCurrentSong() {
+  if (!checkEditable()) return;
+  const cur = getCurrentSong();
+  const copy = JSON.parse(JSON.stringify(cur));
+  copy.id = "s_" + Date.now();
+  copy.title = cur.title + " (コピー)";
+  appState.songs.push(copy);
+  currentSongId = copy.id;
+  syncNodeToFirebase("songs", appState.songs);
+  renderAll();
+}
+
+function deleteCurrentSong() {
+  if (!checkEditable()) return;
+  if (appState.songs.length <= 1) return alert("最低1曲のシートが必要です。");
+  if (!confirm("この曲シートを削除しますか？")) return;
+  appState.songs = appState.songs.filter(s => s.id !== currentSongId);
+  currentSongId = appState.songs[0].id;
+  syncNodeToFirebase("songs", appState.songs);
+  renderAll();
+}
+
+function updateCurrentSongMeta() {
+  if (!checkEditable()) return;
+  const cur = getCurrentSong();
+  cur.title = document.getElementById("songTitleInput").value;
+  cur.duration = document.getElementById("songDurationInput").value;
+  cur.cue = document.getElementById("songCueInput").value;
+  renderSongList();
+  syncNodeToFirebase("songs", appState.songs);
+}
+
+// ==========================================
+// 7. Canvas直結モデルドック＆グループマッピング
+// ==========================================
+function switchDockTab(tab, el) {
+  document.querySelectorAll(".dock-tab").forEach(b => b.classList.remove("active"));
+  el.classList.add("active");
+  document.getElementById("dockModels").style.display = tab === "models" ? "block" : "none";
+  document.getElementById("dockGroup").style.display = tab === "group" ? "block" : "none";
+}
+
+function toggleRapidPlace() {
+  rapidPlaceMode = !rapidPlaceMode;
+  const btn = document.getElementById("rapidModeBtn");
+  btn.textContent = rapidPlaceMode ? "⚡ 連続配置: ON" : "⚡ 連続配置: OFF";
+  btn.classList.toggle("btn-accent", rapidPlaceMode);
+}
+
+function changeGlobalModelScale(val) {
+  globalModelScale = parseFloat(val);
+}
+
+function renderModelDock() {
+  const rangeContainer = document.getElementById("rangeTabs");
+  const total = appState.models.length;
+  let tabsHtml = `<button class="range-tab ${currentRangeFilter === 'all' ? 'active' : ''}" onclick="setRangeFilter('all')">全て(${total})</button>`;
+  for (let start = 0; start < total; start += 10) {
+    const end = Math.min(start + 10, total);
+    const key = `${start}-${end}`;
+    tabsHtml += `<button class="range-tab ${currentRangeFilter === key ? 'active' : ''}" onclick="setRangeFilter('${key}')">${String(start+1).padStart(2,'0')}-${String(end).padStart(2,'0')}</button>`;
+  }
+  rangeContainer.innerHTML = tabsHtml;
+
+  const query = document.getElementById("dockSearchInput").value.toLowerCase();
+  const cur = getCurrentSong();
+  const placedIds = new Set((cur.objects || []).filter(o => o.type === "model").map(o => o.modelId));
+
+  const listEl = document.getElementById("dockModelList");
+  if (appState.models.length === 0) {
+    listEl.innerHTML = `<div style="font-size:0.75rem; color:var(--text-muted); padding:10px; text-align:center;">先に「1. モデル登録」からモデルを登録してください。</div>`;
+  } else {
+    listEl.innerHTML = appState.models.map((m, idx) => {
+      if (currentRangeFilter !== "all") {
+        const [s, e] = currentRangeFilter.split("-").map(Number);
+        if (idx < s || idx >= e) return "";
+      }
+      const noStr = String(idx + 1).padStart(2, "0");
+      if (query && !noStr.includes(query) && !m.name.toLowerCase().includes(query) && !m.feature.toLowerCase().includes(query)) {
+        return "";
+      }
+      const isPlaced = placedIds.has(m.id);
+      const isSel = selectedDockModelId === m.id;
+      return `
+        <div class="dock-model-card ${isSel ? 'selected' : ''} ${isPlaced ? 'placed' : ''}" onclick="selectDockModel('${m.id}')">
+          <div style="overflow:hidden;">
+            <div style="font-size:0.78rem; font-weight:bold; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+              <span class="color-dot" style="background:${m.color}; width:10px; height:10px;"></span> No.${noStr} ${escapeHtml(m.name)}
+            </div>
+            <div style="font-size:0.68rem; color:var(--text-muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+              ${escapeHtml(m.feature)}
+            </div>
+          </div>
+          <button class="btn btn-sm btn-primary" onclick="event.stopPropagation(); insertModelAtCenter('${m.id}')">＋挿入</button>
+        </div>
+      `;
+    }).join("");
+  }
+
+  renderGroupList();
+}
+
+function setRangeFilter(key) {
+  currentRangeFilter = key;
+  renderModelDock();
+}
+
+function selectDockModel(id) {
+  selectedDockModelId = (selectedDockModelId === id) ? null : id;
+  renderModelDock();
+}
+
+function insertModelAtCenter(modelId, customX, customY) {
+  if (!checkEditable()) return;
+  const cur = getCurrentSong();
+  const offset = (cur.objects.filter(o => o.type === "model").length % 10) * 14;
+  const x = customX !== undefined ? customX : (240 + offset);
+  const y = customY !== undefined ? customY : (150 + offset);
+  const newObj = {
+    id: "obj_" + Date.now() + "_" + Math.floor(Math.random()*1000),
+    type: "model",
+    modelId,
+    x, y,
+    w: 36, h: 36,
+    scale: globalModelScale,
+    rot: 0,
+    locked: false,
+    gray: false,
+    text: ""
+  };
+  cur.objects.push(newObj);
+  selectedObjId = newObj.id;
+  updateSelectedButtonHighlight();
+  syncNodeToFirebase("songs", appState.songs);
+  renderModelDock();
+  drawCanvas();
+}
+
+function renderGroupSelects() {
+  const sSel = document.getElementById("grpStartNo");
+  const eSel = document.getElementById("grpEndNo");
+  if (appState.models.length === 0) {
+    sSel.innerHTML = `<option value="1">モデル未登録</option>`;
+    eSel.innerHTML = `<option value="1">モデル未登録</option>`;
+    return;
+  }
+  const opts = appState.models.map((m, i) => `<option value="${i+1}">No.${String(i+1).padStart(2,'0')} (${escapeHtml(m.name)})</option>`).join("");
+  sSel.innerHTML = opts;
+  eSel.innerHTML = opts;
+  if (appState.models.length >= 2) eSel.selectedIndex = Math.min(4, appState.models.length - 1);
+}
+
+function startGroupRouteDraw() {
+  if (!checkEditable()) return;
+  if (appState.models.length === 0) return alert("先にモデルを登録してください。");
+  const startNo = parseInt(document.getElementById("grpStartNo").value) || 1;
+  const endNo = parseInt(document.getElementById("grpEndNo").value) || startNo;
+  const color = document.getElementById("grpColor").value;
+  const action = document.getElementById("grpAction").value.trim() || "共通ルート移動・ポージング";
+  const camFlag = document.getElementById("grpCamFlag").checked;
+
+  pendingGroupConfig = {
+    startNo: Math.min(startNo, endNo),
+    endNo: Math.max(startNo, endNo),
+    color, action, camFlag
+  };
+  draftArrowPoints = [];
+  toolMode = "groupArrow";
+  updateToolButtons();
+  alert("Canvas上をタップして通過ポイント（始点→停止位置→終点）を指定し、最後の地点をダブルタップ（または右クリック）で確定してください！");
+}
+
+function renderGroupList() {
+  const cur = getCurrentSong();
+  const el = document.getElementById("groupListDisplay");
+  if (!cur.groups || cur.groups.length === 0) {
+    el.innerHTML = `<div style="font-size:0.72rem; color:var(--text-muted);">まだグループ動線はありません</div>`;
+    return;
+  }
+  el.innerHTML = cur.groups.map(g => `
+    <div style="background:#0f172a; border-left:4px solid ${g.color}; padding:6px 8px; border-radius:6px; margin-bottom:6px; font-size:0.75rem;">
+      <div style="display:flex; justify-content:space-between; font-weight:bold;">
+        <span>No.${String(g.startNo).padStart(2,'0')}〜${String(g.endNo).padStart(2,'0')}</span>
+        <button class="btn btn-sm btn-danger" style="padding:1px 6px;" onclick="deleteGroup('${g.id}')">×</button>
+      </div>
+      <div style="color:#cbd5e1; margin-top:2px;">${escapeHtml(g.action)} ${g.camFlag ? '📷' : ''}</div>
+    </div>
+  `).join("");
+}
+
+function deleteGroup(gid) {
+  if (!checkEditable()) return;
+  const cur = getCurrentSong();
+  cur.groups = cur.groups.filter(g => g.id !== gid);
+  syncNodeToFirebase("songs", appState.songs);
+  renderModelDock();
+  drawCanvas();
+}
+
+// ==========================================
+// 8. Canvas描画エンジン＆指操作・長押しメニュー
+// ==========================================
+const canvas = document.getElementById("mainCanvas");
+const ctx = canvas.getContext("2d");
+
+function resizeCanvas() {
+  const container = document.getElementById("stageContainer");
+  if (!container || container.clientWidth === 0) return;
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = container.clientWidth * dpr;
+  canvas.height = container.clientHeight * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+window.addEventListener("resize", () => { resizeCanvas(); drawCanvas(); });
+
+function setToolMode(mode) {
+  toolMode = mode;
+  draftArrowPoints = [];
+  updateToolButtons();
+}
+
+function updateToolButtons() {
+  document.getElementById("modeSelectBtn").classList.toggle("btn-primary", toolMode === "select");
+  document.getElementById("modePanBtn").classList.toggle("btn-primary", toolMode === "pan");
+  document.getElementById("modeArrowBtn").classList.toggle("btn-primary", toolMode === "arrow" || toolMode === "groupArrow");
+}
+
+function changeZoom(delta) {
+  zoomLevel = Math.max(0.4, Math.min(2.2, zoomLevel + delta));
+  document.getElementById("zoomLabel").textContent = Math.round(zoomLevel * 100) + "%";
+  drawCanvas();
+}
+
+function resetZoom() {
+  zoomLevel = 1;
+  panOffset = { x: 0, y: 0 };
+  document.getElementById("zoomLabel").textContent = "100%";
+  drawCanvas();
+}
+
+function addStagePart(partType) {
+  if (!checkEditable()) return;
+  const cur = getCurrentSong();
+  const presets = {
+    mainStage: { w: 320, h: 100, text: "メインステージ" },
+    runway: { w: 100, h: 220, text: "ランウェイ" },
+    gate: { w: 75, h: 36, text: "登場/退場口" },
+    audience: { w: 260, h: 70, text: "客席エリア" }
+  };
+  const p = presets[partType];
+  const obj = {
+    id: "obj_" + Date.now(),
+    type: partType,
+    x: 160 + (cur.objects.length % 5) * 20,
+    y: 60 + (cur.objects.length % 5) * 20,
+    w: p.w, h: p.h,
+    scale: 1, rot: 0, locked: false, gray: false, text: p.text
+  };
+  cur.objects.push(obj);
+  selectedObjId = obj.id;
+  updateSelectedButtonHighlight();
+  syncNodeToFirebase("songs", appState.songs);
+  drawCanvas();
+}
+
+function addMarker(markerType) {
+  if (!checkEditable()) return;
+  const cur = getCurrentSong();
+  const labels = {
+    pose: "★ 3秒停止・ポーズ",
+    camera: "📷 カメラ寄り！",
+    order: "1番目登場"
+  };
+  const text = prompt("表示する指示テキストを入力してください：", labels[markerType]);
+  if (text === null) return;
+  const obj = {
+    id: "obj_" + Date.now(),
+    type: "marker",
+    markerType,
+    x: 260, y: 200,
+    w: 135, h: 34,
+    scale: 1, rot: 0, locked: false, gray: false,
+    text: text || labels[markerType]
+  };
+  cur.objects.push(obj);
+  selectedObjId = obj.id;
+  updateSelectedButtonHighlight();
+  syncNodeToFirebase("songs", appState.songs);
+  drawCanvas();
+}
+
+function autoAlignModels() {
+  if (!checkEditable()) return;
+  const cur = getCurrentSong();
+  const mObjs = cur.objects.filter(o => o.type === "model");
+  if (mObjs.length === 0) return;
+  mObjs.forEach((o, i) => {
+    const col = i % 10;
+    const row = Math.floor(i / 10);
+    o.x = 140 + col * 42;
+    o.y = 85 + row * 45;
+  });
+  syncNodeToFirebase("songs", appState.songs);
+  drawCanvas();
+}
+
+function screenToWorld(clientX, clientY) {
+  const rect = canvas.getBoundingClientRect();
+  return {
+    x: (clientX - rect.left - panOffset.x) / zoomLevel,
+    y: (clientY - rect.top - panOffset.y) / zoomLevel
+  };
+}
+
+function hitTestObject(wx, wy) {
+  const cur = getCurrentSong();
+  for (let i = cur.objects.length - 1; i >= 0; i--) {
+    const o = cur.objects[i];
+    if (o.type === "arrowLine") continue;
+    const hw = (o.w * (o.scale || 1)) / 2;
+    const hh = (o.h * (o.scale || 1)) / 2;
+    const cx = o.x + hw;
+    const cy = o.y + hh;
+    if (Math.abs(wx - cx) <= hw + 10 && Math.abs(wy - cy) <= hh + 10) {
+      return o;
+    }
+  }
+  return null;
+}
+
+function initCanvasEvents() {
+  canvas.addEventListener("pointerdown", (e) => {
+    if (e.button === 2) return;
+    canvas.setPointerCapture(e.pointerId);
+    const pt = screenToWorld(e.clientX, e.clientY);
+
+    if (toolMode === "arrow" || toolMode === "groupArrow") {
+      draftArrowPoints.push(pt);
+      drawCanvas();
+      return;
+    }
+
+    if (selectedDockModelId && toolMode === "select") {
+      insertModelAtCenter(selectedDockModelId, pt.x - 18, pt.y - 18);
+      if (rapidPlaceMode) {
+        const idx = appState.models.findIndex(m => m.id === selectedDockModelId);
+        if (idx >= 0 && idx + 1 < appState.models.length) {
+          selectedDockModelId = appState.models[idx + 1].id;
+        } else {
+          selectedDockModelId = null;
+        }
+      } else {
+        selectedDockModelId = null;
+      }
+      renderModelDock();
+      return;
+    }
+
+    if (toolMode === "pan") {
+      isDragging = true;
+      dragStart = { x: e.clientX - panOffset.x, y: e.clientY - panOffset.y };
+      return;
+    }
+
+    const hit = hitTestObject(pt.x, pt.y);
+    if (hit) {
+      selectedObjId = hit.id;
+      updateSelectedButtonHighlight();
+      isDragging = true;
+      dragStart = pt;
+      objStartPos = { x: hit.x, y: hit.y };
+
+      clearTimeout(longPressTimer);
+      longPressTimer = setTimeout(() => {
+        isDragging = false;
+        showContextMenu(e.clientX, e.clientY);
+      }, 450);
+    } else {
+      selectedObjId = null;
+      updateSelectedButtonHighlight();
+      closeContextMenu();
+      isDragging = true;
+      toolMode = "pan_temp";
+      dragStart = { x: e.clientX - panOffset.x, y: e.clientY - panOffset.y };
+    }
+    drawCanvas();
+  });
+
+  canvas.addEventListener("pointermove", (e) => {
+    if (!isDragging) return;
+    const pt = screenToWorld(e.clientX, e.clientY);
+    if (Math.hypot(pt.x - dragStart.x, pt.y - dragStart.y) > 5) {
+      clearTimeout(longPressTimer);
+    }
+
+    if (toolMode === "pan" || toolMode === "pan_temp") {
+      panOffset.x = e.clientX - dragStart.x;
+      panOffset.y = e.clientY - dragStart.y;
+      drawCanvas();
+      return;
+    }
+
+    if (selectedObjId) {
+      const cur = getCurrentSong();
+      const obj = cur.objects.find(o => o.id === selectedObjId);
+      if (obj && !obj.locked && checkEditable()) {
+        obj.x = objStartPos.x + (pt.x - dragStart.x);
+        obj.y = objStartPos.y + (pt.y - dragStart.y);
+        drawCanvas();
+      }
+    }
+  });
+
+  canvas.addEventListener("pointerup", () => {
+    clearTimeout(longPressTimer);
+    if (toolMode === "pan_temp") toolMode = "select";
+    if (isDragging && selectedObjId) {
+      syncNodeToFirebase("songs", appState.songs);
+    }
+    isDragging = false;
+  });
+
+  canvas.addEventListener("dblclick", (e) => {
+    if ((toolMode === "arrow" || toolMode === "groupArrow") && draftArrowPoints.length >= 2) {
+      finalizeDraftArrow();
+    } else if (selectedObjId) {
+      showContextMenu(e.clientX, e.clientY);
+    }
+  });
+
+  canvas.addEventListener("contextmenu", (e) => {
+    e.preventDefault();
+    if ((toolMode === "arrow" || toolMode === "groupArrow") && draftArrowPoints.length >= 2) {
+      finalizeDraftArrow();
+      return;
+    }
+    const pt = screenToWorld(e.clientX, e.clientY);
+    const hit = hitTestObject(pt.x, pt.y);
+    if (hit) {
+      selectedObjId = hit.id;
+      updateSelectedButtonHighlight();
+      drawCanvas();
+      showContextMenu(e.clientX, e.clientY);
+    }
+  });
+}
+
+function finalizeDraftArrow() {
+  if (!checkEditable()) return;
+  const cur = getCurrentSong();
+  if (toolMode === "groupArrow" && pendingGroupConfig) {
+    cur.groups.push({
+      id: "grp_" + Date.now(),
+      ...pendingGroupConfig,
+      points: [...draftArrowPoints]
+    });
+    pendingGroupConfig = null;
+  } else {
+    cur.objects.push({
+      id: "arr_" + Date.now(),
+      type: "arrowLine",
+      points: [...draftArrowPoints],
+      color: "#60a5fa",
+      locked: false,
+      gray: false
+    });
+  }
+  draftArrowPoints = [];
+  toolMode = "select";
+  updateToolButtons();
+  syncNodeToFirebase("songs", appState.songs);
+  renderModelDock();
+  drawCanvas();
+}
+
+// ==========================================
+// 9. 長押しコンテキストメニュー操作（強化版）
+// ==========================================
+function openSelectedContextMenu() {
+  if (!selectedObjId) return alert("先にCanvas上のオブジェクトをタップして選択してください。");
+  showContextMenu(window.innerWidth / 2 - 132, 130);
+}
+
+function showContextMenu(cx, cy) {
+  const cur = getCurrentSong();
+  const obj = cur.objects.find(o => o.id === selectedObjId);
+  if (!obj) return;
+  const menu = document.getElementById("contextMenu");
+  syncContextMenuUi(obj);
+
+  menu.style.left = Math.min(window.innerWidth - 280, Math.max(10, cx)) + "px";
+  menu.style.top = Math.min(window.innerHeight - 310, Math.max(10, cy)) + "px";
+  menu.style.display = "block";
+}
+
+function syncContextMenuUi(obj) {
+  document.getElementById("ctxScaleSlider").value = obj.scale || 1;
+  document.getElementById("ctxScaleVal").textContent = Math.round((obj.scale || 1) * 100) + "%";
+
+  const isBox = ["mainStage", "runway", "gate", "audience"].includes(obj.type);
+  document.getElementById("ctxDimRow").style.display = isBox ? "block" : "none";
+  if (isBox) {
+    document.getElementById("ctxWidthInput").value = Math.round(obj.w);
+    document.getElementById("ctxHeightInput").value = Math.round(obj.h);
+  }
+
+  const textRow = document.getElementById("ctxTextRow");
+  if (obj.type !== "model" && obj.type !== "arrowLine") {
+    textRow.style.display = "block";
+    document.getElementById("ctxTextInput").value = obj.text || "";
+  } else {
+    textRow.style.display = "none";
+  }
+
+  const lockBtn = document.getElementById("ctxLockBtn");
+  lockBtn.textContent = obj.locked ? "🔒 ロック: ON" : "🔓 ロック: OFF";
+  lockBtn.classList.toggle("btn-warning", !!obj.locked);
+
+  const grayBtn = document.getElementById("ctxGrayBtn");
+  grayBtn.textContent = obj.gray ? "🌫️ グレー: ON" : "🌫️ グレー: OFF";
+  grayBtn.classList.toggle("btn-primary", !!obj.gray);
+}
+
+function closeContextMenu() {
+  document.getElementById("contextMenu").style.display = "none";
+}
+
+function updateSelectedScale(val) {
+  if (!checkEditable()) return;
+  const obj = getCurrentSong().objects.find(o => o.id === selectedObjId);
+  if (!obj) return;
+  if (obj.locked) return alert("ロック中のためサイズ変更できません。先にロックを解除してください。");
+  obj.scale = Math.max(0.4, Math.min(2.5, parseFloat(val)));
+  document.getElementById("ctxScaleSlider").value = obj.scale;
+  document.getElementById("ctxScaleVal").textContent = Math.round(obj.scale * 100) + "%";
+  syncNodeToFirebase("songs", appState.songs);
+  drawCanvas();
+}
+
+function stepSelectedScale(delta) {
+  const obj = getCurrentSong().objects.find(o => o.id === selectedObjId);
+  if (!obj) return;
+  updateSelectedScale((obj.scale || 1) + delta);
+}
+
+function updateSelectedDims() {
+  if (!checkEditable()) return;
+  const obj = getCurrentSong().objects.find(o => o.id === selectedObjId);
+  if (!obj || obj.locked) return;
+  const nw = parseInt(document.getElementById("ctxWidthInput").value, 10);
+  const nh = parseInt(document.getElementById("ctxHeightInput").value, 10);
+  if (nw >= 30) obj.w = nw;
+  if (nh >= 20) obj.h = nh;
+  syncNodeToFirebase("songs", appState.songs);
+  drawCanvas();
+}
+
+function updateSelectedText(val) {
+  if (!checkEditable()) return;
+  const obj = getCurrentSong().objects.find(o => o.id === selectedObjId);
+  if (obj && !obj.locked) {
+    obj.text = val;
+    syncNodeToFirebase("songs", appState.songs);
+    drawCanvas();
+  }
+}
+
+function toggleSelectedLock() {
+  if (!checkEditable()) return;
+  const obj = getCurrentSong().objects.find(o => o.id === selectedObjId);
+  if (obj) {
+    obj.locked = !obj.locked;
+    syncContextMenuUi(obj);
+    syncNodeToFirebase("songs", appState.songs);
+    drawCanvas();
+  }
+}
+
+function toggleSelectedGray() {
+  if (!checkEditable()) return;
+  const obj = getCurrentSong().objects.find(o => o.id === selectedObjId);
+  if (obj) {
+    obj.gray = !obj.gray;
+    syncContextMenuUi(obj);
+    syncNodeToFirebase("songs", appState.songs);
+    drawCanvas();
+  }
+}
+
+function rotateSelectedObj() {
+  if (!checkEditable()) return;
+  const obj = getCurrentSong().objects.find(o => o.id === selectedObjId);
+  if (obj && !obj.locked) {
+    obj.rot = ((obj.rot || 0) + 45) % 360;
+    syncNodeToFirebase("songs", appState.songs);
+    drawCanvas();
+  }
+}
+
+function bringSelectedFront() {
+  if (!checkEditable()) return;
+  const cur = getCurrentSong();
+  const idx = cur.objects.findIndex(o => o.id === selectedObjId);
+  if (idx >= 0) {
+    const [item] = cur.objects.splice(idx, 1);
+    cur.objects.push(item);
+    syncNodeToFirebase("songs", appState.songs);
+    drawCanvas();
+  }
+}
+
+function deleteSelectedObj() {
+  if (!checkEditable()) return;
+  const cur = getCurrentSong();
+  cur.objects = cur.objects.filter(o => o.id !== selectedObjId);
+  selectedObjId = null;
+  updateSelectedButtonHighlight();
+  closeContextMenu();
+  syncNodeToFirebase("songs", appState.songs);
+  renderModelDock();
+  drawCanvas();
+}
+
+// ==========================================
+// 10. Canvasレンダリング関数
+// ==========================================
+function drawCanvas(targetCtx = ctx, targetSong = getCurrentSong(), isPrint = false) {
+  const w = targetCtx.canvas.width / (isPrint ? 1 : (window.devicePixelRatio || 1));
+  const h = targetCtx.canvas.height / (isPrint ? 1 : (window.devicePixelRatio || 1));
+  targetCtx.save();
+  targetCtx.clearRect(0, 0, w, h);
+
+  if (isPrint) {
+    targetCtx.fillStyle = "#ffffff";
+    targetCtx.fillRect(0, 0, w, h);
+  } else {
+    targetCtx.translate(panOffset.x, panOffset.y);
+    targetCtx.scale(zoomLevel, zoomLevel);
+  }
+
+  (targetSong.objects || []).filter(o => ["mainStage", "runway", "gate", "audience"].includes(o.type)).forEach(o => {
+    drawBoxObject(targetCtx, o, isPrint);
+  });
+
+  (targetSong.groups || []).forEach(g => {
+    drawPathWithArrow(targetCtx, g.points, g.color, 4, true);
+    if (g.points && g.points.length > 0) {
+      const mid = g.points[Math.floor(g.points.length / 2)];
+      const label = `No.${String(g.startNo).padStart(2,'0')}〜${String(g.endNo).padStart(2,'0')}: ${g.action}${g.camFlag ? ' 📷' : ''}`;
+      targetCtx.font = "bold 11px sans-serif";
+      const tw = targetCtx.measureText(label).width + 12;
+      targetCtx.fillStyle = g.color;
+      targetCtx.fillRect(mid.x - tw/2, mid.y - 24, tw, 20);
+      targetCtx.fillStyle = "#fff";
+      targetCtx.textAlign = "center";
+      targetCtx.fillText(label, mid.x, mid.y - 10);
+    }
+  });
+
+  (targetSong.objects || []).filter(o => o.type === "arrowLine").forEach(o => {
+    drawPathWithArrow(targetCtx, o.points, o.gray ? "#64748b" : (o.color || "#60a5fa"), 3, false);
+  });
+
+  if (!isPrint && draftArrowPoints.length > 0) {
+    drawPathWithArrow(targetCtx, draftArrowPoints, "#facc15", 3, true);
+  }
+
+  (targetSong.objects || []).filter(o => o.type === "model" || o.type === "marker").forEach(o => {
+    if (o.type === "model") {
+      drawModelObject(targetCtx, o, isPrint);
+    } else {
+      drawMarkerObject(targetCtx, o, isPrint);
+    }
+  });
+
+  targetCtx.restore();
+}
+
+function drawBoxObject(c, o, isPrint) {
+  c.save();
+  if (o.gray) c.globalAlpha = 0.35;
+  const rw = o.w * (o.scale || 1);
+  const rh = o.h * (o.scale || 1);
+  c.translate(o.x + rw/2, o.y + rh/2);
+  c.rotate((o.rot || 0) * Math.PI / 180);
+
+  const styles = {
+    mainStage: { fill: isPrint ? "#e2e8f0" : "#1e293b", stroke: "#3b82f6" },
+    runway: { fill: isPrint ? "#f1f5f9" : "#263349", stroke: "#60a5fa" },
+    gate: { fill: isPrint ? "#fef3c7" : "#451a03", stroke: "#f59e0b" },
+    audience: { fill: isPrint ? "#f8fafc" : "#0f172a", stroke: "#64748b" }
+  };
+  const st = styles[o.type] || styles.mainStage;
+  c.fillStyle = st.fill;
+  c.strokeStyle = (o.id === selectedObjId && !isPrint) ? "#10b981" : st.stroke;
+  c.lineWidth = (o.id === selectedObjId && !isPrint) ? 3 : 2;
+
+  c.fillRect(-rw/2, -rh/2, rw, rh);
+  c.strokeRect(-rw/2, -rh/2, rw, rh);
+
+  c.fillStyle = isPrint ? "#0f172a" : "#cbd5e1";
+  c.font = "bold 12px sans-serif";
+  c.textAlign = "center";
+  c.textBaseline = "middle";
+  c.fillText((o.locked ? "🔒" : "") + (o.text || ""), 0, 0);
+  c.restore();
+}
+
+function drawModelObject(c, o, isPrint) {
+  const mIdx = appState.models.findIndex(m => m.id === o.modelId);
+  const m = appState.models[mIdx];
+  if (!m) return;
+  const noStr = String(mIdx + 1).padStart(2, "0");
+
+  c.save();
+  if (o.gray) c.globalAlpha = 0.35;
+  const r = 18 * (o.scale || 1);
+  const cx = o.x + r;
+  const cy = o.y + r;
+
+  if (m.ng) {
+    c.beginPath();
+    c.arc(cx, cy, r + 5, 0, Math.PI * 2);
+    c.strokeStyle = "#ef4444";
+    c.lineWidth = 3;
+    c.stroke();
+  }
+
+  c.beginPath();
+  c.arc(cx, cy, r, 0, Math.PI * 2);
+  c.fillStyle = m.color;
+  c.fill();
+  c.lineWidth = (o.id === selectedObjId && !isPrint) ? 3 : 1.5;
+  c.strokeStyle = (o.id === selectedObjId && !isPrint) ? "#10b981" : "#ffffff";
+  c.stroke();
+
+  c.fillStyle = "#ffffff";
+  c.font = `bold ${Math.max(9, Math.round(12 * (o.scale || 1)))}px sans-serif`;
+  c.textAlign = "center";
+  c.textBaseline = "middle";
+  c.fillText(noStr, cx, cy);
+
+  if ((o.scale || 1) >= 0.7) {
+    c.fillStyle = isPrint ? "#000" : "#f8fafc";
+    c.font = "10px sans-serif";
+    c.fillText(m.name + (m.ng ? "⚠️NG" : ""), cx, cy + r + 10);
+  }
+  c.restore();
+}
+
+function drawMarkerObject(c, o, isPrint) {
+  c.save();
+  if (o.gray) c.globalAlpha = 0.35;
+  const rw = o.w * (o.scale || 1);
+  const rh = o.h * (o.scale || 1);
+  c.translate(o.x + rw/2, o.y + rh/2);
+  c.rotate((o.rot || 0) * Math.PI / 180);
+
+  const bg = o.markerType === "camera" ? "#059669" : (o.markerType === "pose" ? "#d97706" : "#2563eb");
+  c.fillStyle = bg;
+  c.beginPath();
+  c.roundRect(-rw/2, -rh/2, rw, rh, 6);
+  c.fill();
+
+  if (o.id === selectedObjId && !isPrint) {
+    c.strokeStyle = "#fff";
+    c.lineWidth = 2;
+    c.stroke();
+  }
+
+  c.fillStyle = "#fff";
+  c.font = "bold 11px sans-serif";
+  c.textAlign = "center";
+  c.textBaseline = "middle";
+  c.fillText((o.locked ? "🔒" : "") + (o.text || ""), 0, 0);
+  c.restore();
+}
+
+function drawPathWithArrow(c, pts, color, width, dashed) {
+  if (!pts || pts.length < 2) return;
+  c.save();
+  c.strokeStyle = color;
+  c.lineWidth = width;
+  if (dashed) c.setLineDash([8, 5]);
+  c.beginPath();
+  c.moveTo(pts[0].x, pts[0].y);
+  for (let i = 1; i < pts.length; i++) c.lineTo(pts[i].x, pts[i].y);
+  c.stroke();
+
+  const p1 = pts[pts.length - 2];
+  const p2 = pts[pts.length - 1];
+  const ang = Math.atan2(p2.y - p1.y, p2.x - p1.x);
+  c.setLineDash([]);
+  c.fillStyle = color;
+  c.beginPath();
+  c.moveTo(p2.x, p2.y);
+  c.lineTo(p2.x - 14 * Math.cos(ang - 0.4), p2.y - 14 * Math.sin(ang - 0.4));
+  c.lineTo(p2.x - 14 * Math.cos(ang + 0.4), p2.y - 14 * Math.sin(ang + 0.4));
+  c.closePath();
+  c.fill();
+  c.restore();
+}
+
+// ==========================================
+// 11. 教員画面＆撮影統合コックピット
+// ==========================================
+function renderTeacherView() {
+  const t = appState.teacher;
+  document.getElementById("t_teacherName").value = t.teacherName || "";
+  document.getElementById("t_contact").value = t.contact || "";
+  document.getElementById("t_studentRep").value = t.studentRep || "";
+  document.getElementById("t_rehearsal").value = t.rehearsal || "";
+  document.getElementById("t_areaRules").value = t.areaRules || "";
+  document.getElementById("t_ngAreas").value = t.ngAreas || "";
+  document.getElementById("t_credits").value = t.credits || "";
+
+  if (t.media) {
+    document.getElementById("t_med_pamph").checked = !!t.media.pamph;
+    document.getElementById("t_med_web").checked = !!t.media.web;
+    document.getElementById("t_med_board").checked = !!t.media.board;
+    document.getElementById("t_med_gift").checked = !!t.media.gift;
+    document.getElementById("t_med_arch").checked = !!t.media.arch;
+  }
+
+  const tbody = document.getElementById("teacherModelBody");
+  if (appState.models.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:var(--text-muted); padding:16px;">生徒側でモデルが登録されると、ここにリアルタイムで一覧が表示されます。</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = appState.models.map((m, idx) => {
+    const noStr = String(idx + 1).padStart(2, "0");
+    return `
+      <tr style="${m.ng ? 'background:rgba(239,68,68,0.18);' : ''}">
+        <td><strong>No.${noStr}</strong></td>
+        <td>${escapeHtml(m.name)}</td>
+        <td style="font-size:0.78rem; color:#cbd5e1;">${escapeHtml(m.feature)}</td>
+        <td>
+          <button class="btn btn-sm ${m.ng ? 'btn-danger' : 'btn-accent'}" onclick="toggleModelNg('${m.id}')">
+            ${m.ng ? '🔴 映り込みNG' : '🟢 撮影OK'}
+          </button>
+        </td>
+        <td>
+          <input type="text" class="form-control" style="padding:4px 8px; font-size:0.78rem;" value="${escapeHtml(m.ngNote || '')}" placeholder="配慮内容を入力" onchange="editModelNgNote('${m.id}', this.value)">
+        </td>
+      </tr>
+    `;
+  }).join("");
+}
+
+function saveTeacherField(key, val) {
+  if (!checkEditable()) return;
+  appState.teacher[key] = val;
+  syncNodeToFirebase("teacher", appState.teacher);
+}
+
+function saveTeacherMedia() {
+  if (!checkEditable()) return;
+  appState.teacher.media = {
+    pamph: document.getElementById("t_med_pamph").checked,
+    web: document.getElementById("t_med_web").checked,
+    board: document.getElementById("t_med_board").checked,
+    gift: document.getElementById("t_med_gift").checked,
+    arch: document.getElementById("t_med_arch").checked
+  };
+  syncNodeToFirebase("teacher", appState.teacher);
+}
+
+function toggleModelNg(id) {
+  if (!checkEditable()) return;
+  const m = appState.models.find(x => x.id === id);
+  if (m) {
+    m.ng = !m.ng;
+    syncNodeToFirebase("models", appState.models);
+    renderTeacherView();
+    drawCanvas();
+  }
+}
+
+function editModelNgNote(id, val) {
+  if (!checkEditable()) return;
+  const m = appState.models.find(x => x.id === id);
+  if (m) {
+    m.ngNote = val;
+    syncNodeToFirebase("models", appState.models);
+  }
+}
+
+function renderDirectorView() {
+  const ngModels = appState.models.map((m, i) => ({ ...m, no: String(i+1).padStart(2,'0') })).filter(m => m.ng);
+  const t = appState.teacher;
+  let alertsHtml = "";
+  if (ngModels.length > 0) {
+    alertsHtml += `<div><strong>⚠️ 映り込みNG生徒:</strong> ` + ngModels.map(m => `No.${m.no} ${escapeHtml(m.name)}（${escapeHtml(m.feature)} / ${escapeHtml(m.ngNote || '配慮必須')}）`).join("、 ") + `</div>`;
+  } else {
+    alertsHtml += `<div><strong>✅ 映り込みNG生徒:</strong> なし（全員撮影可）</div>`;
+  }
+  alertsHtml += `<div><strong>🚫 機材設置NG・安全制限:</strong> ${escapeHtml(t.ngAreas || '未入力')} ／ ${escapeHtml(t.areaRules || '制限指定なし')}</div>`;
+  document.getElementById("directorAlertContent").innerHTML = alertsHtml;
+
+  const tlEl = document.getElementById("directorTimelineList");
+  tlEl.innerHTML = appState.songs.map((s, idx) => {
+    const camMarkers = (s.objects || []).filter(o => o.type === "marker").map(o => o.text).join(" / ");
+    const grpSummary = (s.groups || []).map(g => `No.${g.startNo}-${g.endNo}:${g.action}`).join(" | ");
+    return `
+      <div style="background:#0f172a; border:1px solid var(--border); border-radius:8px; padding:10px; margin-bottom:8px;">
+        <div style="font-weight:bold; color:#60a5fa;">#${idx+1} ${escapeHtml(s.title)} （${escapeHtml(s.duration)}）</div>
+        <div style="font-size:0.78rem; color:#cbd5e1; margin:4px 0;">照明・音響: ${escapeHtml(s.cue || 'なし')}</div>
+        ${grpSummary ? `<div style="font-size:0.76rem; color:#fbbf24;">グループ動線: ${escapeHtml(grpSummary)}</div>` : ''}
+        ${camMarkers ? `<div style="font-size:0.76rem; color:#34d399;">Canvas指示: ${escapeHtml(camMarkers)}</div>` : ''}
+        <div style="margin-top:6px;">
+          <input type="text" class="form-control" style="padding:5px 8px; font-size:0.78rem;" value="${escapeHtml(s.cameraMemo || '')}" placeholder="🎥 撮影カメラ割りメモ（Aカメ・Bカメ担当など）" onchange="saveSongCameraMemo('${s.id}', this.value)">
+        </div>
+      </div>
+    `;
+  }).join("");
+
+  const selEl = document.getElementById("directorSongSelector");
+  selEl.innerHTML = appState.songs.map((s, idx) => `
+    <button class="btn btn-sm ${s.id === currentSongId ? 'btn-primary' : ''}" onclick="updateDirectorCanvasPreview('${s.id}')">#${idx+1} 図面表示</button>
+  `).join("");
+  updateDirectorCanvasPreview(currentSongId);
+}
+
+function saveSongCameraMemo(songId, val) {
+  const s = appState.songs.find(x => x.id === songId);
+  if (s) {
+    s.cameraMemo = val;
+    syncNodeToFirebase("songs", appState.songs);
+  }
+}
+
+function updateDirectorCanvasPreview(songId) {
+  currentSongId = songId;
+  const offCanvas = document.createElement("canvas");
+  offCanvas.width = 760;
+  offCanvas.height = 460;
+  drawCanvas(offCanvas.getContext("2d"), getCurrentSong(), true);
+  document.getElementById("directorCanvasPreview").src = offCanvas.toDataURL("image/png");
+}
+
+// ==========================================
+// 12. 一発印刷エンジン＆データエクスポート
+// ==========================================
+function executePrint(mode) {
+  const printArea = document.getElementById("printArea");
+  let html = "";
+
+  if (mode === "teacher" || mode === "all") {
+    const t = appState.teacher;
+    const ngList = appState.models.map((m, i) => ({ ...m, no: String(i+1).padStart(2,'0') })).filter(m => m.ng);
+    html += `
+      <div class="print-page">
+        <div class="print-header">
+          <div>
+            <h2 style="margin:0;">ファッションショー 撮影・記録・広報 確認シート（担当教員用）</h2>
+            <div style="font-size:11px;">※SNSへの投稿は一切行いません（公式記録・校内・広報用途専用）</div>
+          </div>
+          <div style="font-size:11px;">ID: ${escapeHtml(FIXED_AUTH_ID)}</div>
+        </div>
+        <table class="print-table">
+          <tr><th style="width:160px;">主担当教員名</th><td>${escapeHtml(t.teacherName)}</td><th style="width:140px;">当日連絡先</th><td>${escapeHtml(t.contact)}</td></tr>
+          <tr><th>生徒側代表者</th><td>${escapeHtml(t.studentRep)}</td><th>リハーサル予定</th><td>${escapeHtml(t.rehearsal)}</td></tr>
+          <tr><th>エリア・機材制限</th><td colspan="3">${escapeHtml(t.areaRules)}</td></tr>
+          <tr><th>必須クレジット・要望</th><td colspan="3">${escapeHtml(t.credits)}</td></tr>
+        </table>
+        <div class="print-ng-box">
+          <strong>🚨 立ち入り禁止・機材設置NGエリア：</strong> ${escapeHtml(t.ngAreas || '特になし')}<br>
+          <strong>🚨 映り込みNG生徒：</strong> ${ngList.length > 0 ? ngList.map(m => `No.${m.no} ${escapeHtml(m.name)} (${escapeHtml(m.ngNote)})`).join(" / ") : "なし"}
+        </div>
+      </div>
+    `;
+  }
+
+  if (mode === "student" || mode === "all") {
+    appState.songs.forEach((s, idx) => {
+      const offCanvas = document.createElement("canvas");
+      offCanvas.width = 760;
+      offCanvas.height = 440;
+      drawCanvas(offCanvas.getContext("2d"), s, true);
+      const imgUrl = offCanvas.toDataURL("image/png");
+
+      html += `
+        <div class="print-page">
+          <div class="print-header">
+            <div>
+              <h2 style="margin:0;">ステージ演出・フォーメーション指示書 [#${idx+1} ${escapeHtml(s.title)}]</h2>
+              <div style="font-size:11px;">使用尺: ${escapeHtml(s.duration)} ／ 照明・音響: ${escapeHtml(s.cue)}</div>
+            </div>
+            <div style="font-size:11px;">${mode === 'all' ? '撮影統合台本' : '担当生徒用シート'}</div>
+          </div>
+          <img class="print-canvas-img" src="${imgUrl}">
+          ${mode === 'all' ? `<div style="font-size:12px; border:1px solid #000; padding:6px; margin-bottom:6px;"><strong>🎥 カメラ割り指示：</strong> ${escapeHtml(s.cameraMemo || '未記入')}</div>` : ''}
+          <table class="print-table">
+            <thead><tr><th>対象グループ</th><th>移動・ポージング・シャッターチャンス指示</th></tr></thead>
+            <tbody>
+              ${(s.groups || []).map(g => `<tr><td>No.${String(g.startNo).padStart(2,'0')}〜${String(g.endNo).padStart(2,'0')}</td><td>${escapeHtml(g.action)} ${g.camFlag ? '【📷カメラ寄り】' : ''}</td></tr>`).join("") || '<tr><td colspan="2">個別配置・マーカー指示は上記図面参照</td></tr>'}
+            </tbody>
+          </table>
+        </div>
+      `;
+    });
+
+    html += `
+      <div class="print-page">
+        <div class="print-header"><h2 style="margin:0;">出演モデル・衣装一覧マスター（全${appState.models.length}名）</h2></div>
+        <table class="print-table">
+          <thead><tr><th style="width:50px;">No.</th><th style="width:140px;">氏名</th><th>衣装の特徴</th><th style="width:120px;">撮影可否</th></tr></thead>
+          <tbody>
+            ${appState.models.map((m, i) => `
+              <tr>
+                <td>No.${String(i+1).padStart(2,'0')}</td>
+                <td>${escapeHtml(m.name)}</td>
+                <td>${escapeHtml(m.feature)}</td>
+                <td>${m.ng ? '⚠️映り込みNG' : 'OK'}</td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+      </div>
+    `;
+  }
+
+  printArea.innerHTML = html;
+  setTimeout(() => window.print(), 150);
+}
+
+function exportCsv() {
+  let csv = "\uFEFFNo,氏名,衣装の特徴,映り込みNG,配慮メモ\n";
+  appState.models.forEach((m, i) => {
+    csv += `${String(i+1).padStart(2,'0')},"${m.name}","${m.feature}",${m.ng ? "NG" : "OK"},"${m.ngNote || ""}"\n`;
+  });
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `fashion_show_models_${FIXED_AUTH_ID}.csv`;
+  a.click();
+}
+
+function exportJsonBackup() {
+  const blob = new Blob([JSON.stringify(appState, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `fashion_show_backup_${FIXED_AUTH_ID}.json`;
+  a.click();
+}
+
+function importJsonBackup(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    try {
+      const data = JSON.parse(ev.target.result);
+      if (data && Array.isArray(data.models) && Array.isArray(data.songs)) {
+        appState = { ...appState, ...data };
+        syncNodeToFirebase("models", appState.models);
+        syncNodeToFirebase("songs", appState.songs);
+        syncNodeToFirebase("teacher", appState.teacher);
+        renderAll();
+        alert("統合バックアップデータを復元・水平同期しました！");
+      }
+    } catch (err) { alert("JSONファイルの形式が正しくありません。"); }
+  };
+  reader.readAsText(file);
+}
+
+function openModal(id) { document.getElementById(id).style.display = "flex"; }
+function closeModal(id) { document.getElementById(id).style.display = "none"; }
+function escapeHtml(str) {
+  return String(str || "").replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+}
+</script>
+</body>
+</html>
