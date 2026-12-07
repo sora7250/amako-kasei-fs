@@ -38,6 +38,68 @@ const APP_CONFIG = {
     background: var(--bg-dark); color: var(--text-main);
     overflow: hidden; display: flex; flex-direction: column;
   }
+
+  /* ★ ローディングオーバーレイ（ループ＋ステータスバー） */
+  #loadingOverlay {
+    position: fixed; inset: 0; z-index: 12000;
+    background: rgba(9, 13, 22, 0.82);
+    backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+    display: none; align-items: center; justify-content: center; padding: 20px;
+  }
+  #loadingOverlay.active { display: flex; }
+  .loading-card {
+    background: linear-gradient(145deg, #1e293b, #0f172a);
+    border: 1px solid #475569; border-radius: 18px;
+    padding: 28px 24px; width: 100%; max-width: 360px;
+    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.85);
+    text-align: center;
+  }
+  .loader-loop-wrap {
+    position: relative; width: 64px; height: 64px; margin: 0 auto 18px;
+  }
+  .loader-ring-outer {
+    position: absolute; inset: 0; border-radius: 50%;
+    border: 4px solid rgba(59, 130, 246, 0.18);
+    border-top-color: #3b82f6; border-right-color: #60a5fa;
+    animation: spinRight 0.95s linear infinite;
+  }
+  .loader-ring-inner {
+    position: absolute; inset: 10px; border-radius: 50%;
+    border: 4px solid rgba(16, 185, 129, 0.18);
+    border-bottom-color: #10b981; border-left-color: #34d399;
+    animation: spinLeft 1.3s linear infinite;
+  }
+  @keyframes spinRight { to { transform: rotate(360deg); } }
+  @keyframes spinLeft { to { transform: rotate(-360deg); } }
+  .loading-title {
+    font-size: 0.98rem; font-weight: bold; color: #f8fafc; margin-bottom: 6px; letter-spacing: 0.03em;
+  }
+  .loading-status-text {
+    font-size: 0.78rem; color: #93c5fd; min-height: 1.2em; margin-bottom: 14px;
+  }
+  .status-bar-track {
+    width: 100%; height: 10px; background: #0b1120;
+    border-radius: 999px; border: 1px solid #334155; overflow: hidden; position: relative;
+  }
+  .status-bar-fill {
+    height: 100%; width: 0%; border-radius: 999px;
+    background: linear-gradient(90deg, #2563eb, #3b82f6, #10b981);
+    transition: width 0.25s ease-out; position: relative; overflow: hidden;
+  }
+  .status-bar-fill::after {
+    content: ""; position: absolute; inset: 0;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.45), transparent);
+    animation: shimmerMove 1.2s infinite;
+  }
+  @keyframes shimmerMove {
+    0% { transform: translateX(-100%); }
+    100% { transform: translateX(100%); }
+  }
+  .loading-percent {
+    margin-top: 8px; font-size: 0.76rem; font-weight: bold; color: #cbd5e1;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+
   #authGate {
     position: fixed; inset: 0; background: radial-gradient(circle at center, #1e293b 0%, #090d16 100%);
     z-index: 9999; display: flex; align-items: center; justify-content: center; padding: 16px;
@@ -159,7 +221,7 @@ const APP_CONFIG = {
   #printArea { display: none; }
   @media print {
     html, body { background: #fff !important; color: #000 !important; height: auto !important; overflow: visible !important; }
-    .sns-banner, header, nav.main-nav, main, #authGate, #contextMenu, .modal-backdrop { display: none !important; }
+    .sns-banner, header, nav.main-nav, main, #authGate, #contextMenu, .modal-backdrop, #loadingOverlay { display: none !important; }
     #printArea { display: block !important; width: 100%; padding: 0; margin: 0; color: #000; }
     .print-page { page-break-after: always; padding: 10mm; border: 1px solid #ccc; margin-bottom: 10mm; }
     .print-page:last-child { page-break-after: auto; }
@@ -173,6 +235,25 @@ const APP_CONFIG = {
 </style>
 </head>
 <body>
+
+<!-- ★ ローディング画面（ローディングループ ＋ ステータスバー） -->
+<div id="loadingOverlay" aria-live="polite" aria-busy="true">
+  <div class="loading-card">
+    <div class="loader-loop-wrap">
+      <div class="loader-ring-outer"></div>
+      <div class="loader-ring-inner"></div>
+    </div>
+    <div class="loading-title" id="loadingTitle">処理中...</div>
+    <div class="loading-status-text" id="loadingStatusText">データを準備しています</div>
+    <div class="status-bar-track">
+      <div class="status-bar-fill" id="loadingBarFill"></div>
+    </div>
+    <div class="loading-percent">
+      <span id="loadingSubTag">DIRECTION HUB</span>
+      <span id="loadingPercentVal">0%</span>
+    </div>
+  </div>
+</div>
 
 <div id="authGate">
   <div class="auth-box">
@@ -215,7 +296,7 @@ const APP_CONFIG = {
   </div>
   <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
     <span id="currentRoleBadge" style="font-size:0.76rem; background:#334155; padding:4px 8px; border-radius:6px;">役割: 担当生徒</span>
-    <button class="btn btn-sm" onclick="forcePullFirebase()">🔄 最新同期</button>
+    <button class="btn btn-sm" onclick="manualForceSync()">🔄 最新同期</button>
     <button class="btn btn-sm" onclick="openModal('syncModal')">☁️ 同期・管理</button>
     <button class="btn btn-sm btn-danger" onclick="logout()">ログアウト</button>
   </div>
@@ -492,7 +573,7 @@ const APP_CONFIG = {
     </div>
     <div style="display:flex; gap:8px; margin-bottom:14px;">
       <button class="btn btn-primary" style="flex:1;" onclick="saveFirebaseConfig()">再接続・同期開始</button>
-      <button class="btn" onclick="forcePullFirebase()">🔄 最新強制取得</button>
+      <button class="btn" onclick="manualForceSync()">🔄 最新強制取得</button>
     </div>
     <hr style="border-color:var(--border);">
     <div class="form-group">
@@ -506,6 +587,35 @@ const APP_CONFIG = {
 <div id="printArea"></div>
 
 <script>
+// ==========================================
+// 0. ローディング画面制御エンジン（ループ＋ステータスバー）
+// ==========================================
+const sleep = (ms) => new Promise(res => setTimeout(res, ms));
+
+function showLoader(title, statusText, percent = 10) {
+  document.getElementById("loadingTitle").textContent = title || "処理中...";
+  document.getElementById("loadingStatusText").textContent = statusText || "";
+  const p = Math.max(0, Math.min(100, Math.round(percent)));
+  document.getElementById("loadingBarFill").style.width = p + "%";
+  document.getElementById("loadingPercentVal").textContent = p + "%";
+  document.getElementById("loadingOverlay").classList.add("active");
+}
+
+function updateLoader(statusText, percent) {
+  if (statusText !== undefined) document.getElementById("loadingStatusText").textContent = statusText;
+  if (percent !== undefined) {
+    const p = Math.max(0, Math.min(100, Math.round(percent)));
+    document.getElementById("loadingBarFill").style.width = p + "%";
+    document.getElementById("loadingPercentVal").textContent = p + "%";
+  }
+}
+
+async function hideLoader(delayMs = 260) {
+  updateLoader("完了しました", 100);
+  await sleep(delayMs);
+  document.getElementById("loadingOverlay").classList.remove("active");
+}
+
 // ==========================================
 // 1. 状態管理 ＆ IME/同期競合ガード
 // ==========================================
@@ -534,7 +644,6 @@ let toolMode = "select", zoomLevel = 1, panOffset = { x: 0, y: 0 }, selectedObjI
 let isDragging = false, dragStart = { x: 0, y: 0 }, objStartPos = { x: 0, y: 0 }, longPressTimer = null;
 let draftArrowPoints = [], pendingGroupConfig = null;
 
-// 同期競合・IME強制確定の防止用変数
 let fbEventSource = null;
 let isComposing = false;
 let writeQueue = Promise.resolve();
@@ -550,7 +659,6 @@ window.addEventListener("DOMContentLoaded", () => {
   renderAll();
 });
 
-// 日本語IME変換中の強制確定を防ぐ入力バインド
 function bindSafeInputs() {
   document.addEventListener("compositionstart", () => { isComposing = true; });
   document.addEventListener("compositionend", (e) => {
@@ -578,7 +686,7 @@ function bindSafeInputs() {
 function setInputValueSafely(id, val) {
   const el = document.getElementById(id);
   if (!el) return;
-  if (document.activeElement === el) return; // フォーカス中は絶対に上書きしない
+  if (document.activeElement === el) return;
   el.value = val || "";
 }
 
@@ -623,7 +731,6 @@ function initFirebaseSync() {
     fbEventSource = new EventSource(`${getProjectDbPath()}.json`);
     fbEventSource.onopen = () => { dot.className = "dot"; txt.textContent = "Firebaseリアルタイム同期中"; };
     const onRemote = (e) => {
-      // 自分が送信中、または送信後2秒以内のエコーバックは無視してシート消失を完全防止
       if (inFlightWrites > 0 || (Date.now() - lastLocalWriteAt) < 2000) return;
       try {
         const msg = JSON.parse(e.data);
@@ -649,34 +756,36 @@ function applyRemoteData(data) {
   renderAll();
 }
 
-// 送信デバウンス＋直列キュー（連打しても順序保証で消えない）
 function scheduleSync(nodeName, delayMs = 250) {
   saveLocalState();
   lastLocalWriteAt = Date.now();
-  if (!isFirebaseConfigured()) return;
+  if (!isFirebaseConfigured()) return Promise.resolve();
   clearTimeout(debounceTimers[nodeName]);
-  debounceTimers[nodeName] = setTimeout(() => {
-    const payload = JSON.parse(JSON.stringify(appState[nodeName]));
-    inFlightWrites++;
-    lastLocalWriteAt = Date.now();
-    writeQueue = writeQueue.then(async () => {
-      try {
-        const res = await fetch(`${getProjectDbPath()}/${nodeName}.json`, {
-          method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload)
-        });
-        if (res.ok) {
-          document.getElementById("syncDot").className = "dot";
-          document.getElementById("syncText").textContent = "Firebaseリアルタイム同期中";
+  return new Promise((resolve) => {
+    debounceTimers[nodeName] = setTimeout(() => {
+      const payload = JSON.parse(JSON.stringify(appState[nodeName]));
+      inFlightWrites++;
+      lastLocalWriteAt = Date.now();
+      writeQueue = writeQueue.then(async () => {
+        try {
+          const res = await fetch(`${getProjectDbPath()}/${nodeName}.json`, {
+            method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload)
+          });
+          if (res.ok) {
+            document.getElementById("syncDot").className = "dot";
+            document.getElementById("syncText").textContent = "Firebaseリアルタイム同期中";
+          }
+        } catch (e) {
+          document.getElementById("syncDot").className = "dot offline";
+          document.getElementById("syncText").textContent = "オフライン保存済";
+        } finally {
+          inFlightWrites = Math.max(0, inFlightWrites - 1);
+          lastLocalWriteAt = Date.now();
+          resolve();
         }
-      } catch (e) {
-        document.getElementById("syncDot").className = "dot offline";
-        document.getElementById("syncText").textContent = "オフライン保存済";
-      } finally {
-        inFlightWrites = Math.max(0, inFlightWrites - 1);
-        lastLocalWriteAt = Date.now();
-      }
-    });
-  }, delayMs);
+      });
+    }, delayMs);
+  });
 }
 
 async function forcePullFirebase(silent = false) {
@@ -688,35 +797,60 @@ async function forcePullFirebase(silent = false) {
     const data = await res.json();
     if (data) applyRemoteData(data);
     else {
-      scheduleSync("models", 50); scheduleSync("songs", 100); scheduleSync("teacher", 150); scheduleSync("locked", 200);
+      await scheduleSync("models", 20); await scheduleSync("songs", 40); await scheduleSync("teacher", 60); await scheduleSync("locked", 80);
     }
   } catch (e) {}
 }
 
-function saveFirebaseConfig() {
+async function manualForceSync() {
+  showLoader("クラウド同期中", "Firebaseから最新データを取得しています...", 30);
+  await sleep(180);
+  await forcePullFirebase(false);
+  updateLoader("画面レイアウトを再構築しています...", 80);
+  renderAll();
+  await hideLoader(240);
+}
+
+async function saveFirebaseConfig() {
+  closeModal("syncModal");
+  showLoader("接続設定を更新中", "新しいFirebaseデータベースへ接続しています...", 25);
   appState.fbUrl = document.getElementById("fbUrlInput").value.trim();
-  saveLocalState(); initFirebaseSync(); forcePullFirebase(); closeModal("syncModal");
+  saveLocalState();
+  initFirebaseSync();
+  updateLoader("クラウドとデータを照合しています...", 65);
+  await forcePullFirebase(false);
+  await hideLoader(250);
 }
 
 // ==========================================
-// 3. 認証・セクション別リセット機能
+// 3. 認証・セクション別リセット機能（ローディング連動）
 // ==========================================
 function selectRole(role) {
   currentRole = role;
   document.querySelectorAll(".role-btn").forEach(b => b.classList.toggle("active", b.dataset.role === role));
 }
 
-function handleLogin() {
+async function handleLogin() {
   const id = document.getElementById("loginId").value.trim();
   const pw = document.getElementById("loginPw").value.trim();
   if (id === FIXED_AUTH_ID && pw === FIXED_AUTH_PW) {
+    showLoader("プロジェクト空間へ入室中", "認証情報を確認しました", 20);
+    await sleep(160);
     document.getElementById("authGate").style.display = "none";
     const roleNames = { student: "🎨 担当生徒", teacher: "📋 担当教員", staff: "🎥 撮影・広報" };
     document.getElementById("currentRoleBadge").textContent = "役割: " + roleNames[currentRole];
     document.getElementById("loginId").value = ""; document.getElementById("loginPw").value = "";
-    initFirebaseSync(); forcePullFirebase();
+
+    updateLoader("Firebaseリアルタイム回線へ接続中...", 50);
+    initFirebaseSync();
+    await forcePullFirebase(false);
+
+    updateLoader("ステージ・モデルデータを展開中...", 85);
     if (currentRole === "teacher") switchTab("viewTeacher", document.querySelectorAll(".nav-tab")[2]);
     else if (currentRole === "staff") switchTab("viewDirector", document.querySelectorAll(".nav-tab")[3]);
+    else renderAll();
+
+    await hideLoader(260);
   } else {
     alert("共通プロジェクトIDまたは共通パスワードが正しくありません。");
   }
@@ -736,53 +870,59 @@ function checkEditable() {
   return true;
 }
 
-// ★ 各セクション別リセット関数
-function resetModelsSection() {
+async function resetModelsSection() {
   if (!checkEditable()) return;
   if (!confirm("【確認】登録されているモデル一覧をすべて削除して空にリセットしますか？")) return;
+  showLoader("モデル一覧をリセット中", "モデルデータを初期化しています...", 40);
   appState.models = [];
-  scheduleSync("models", 50);
+  await scheduleSync("models", 50);
+  updateLoader("画面を更新しています...", 80);
   renderAll();
+  await hideLoader(220);
 }
 
-function resetCurrentCanvasOnly() {
+async function resetCurrentCanvasOnly() {
   if (!checkEditable()) return;
-  if (!confirm("【確認】現在開いている曲のCanvas配置（ステージ・モデル・動線・グループ）をすべて白紙にリセットしますか？")) return;
+  if (!confirm("【確認】現在開いている曲のCanvas配置をすべて白紙にリセットしますか？")) return;
+  showLoader("Canvasを白紙リセット中", "配置オブジェクトと動線をクリアしています...", 45);
   const cur = getCurrentSong();
-  cur.objects = [];
-  cur.groups = [];
-  selectedObjId = null;
-  closeContextMenu();
-  scheduleSync("songs", 50);
+  cur.objects = []; cur.groups = []; selectedObjId = null; closeContextMenu();
+  await scheduleSync("songs", 50);
   renderAll();
+  await hideLoader(220);
 }
 
-function resetAllSongsSection() {
+async function resetAllSongsSection() {
   if (!checkEditable()) return;
   if (!confirm("【確認】すべての曲シートとCanvas図面を削除し、初期状態の1曲だけにリセットしますか？")) return;
+  showLoader("全曲シートをリセット中", "曲リストを初期状態へ戻しています...", 45);
   appState.songs = [createDefaultSong(1)];
-  currentSongId = appState.songs[0].id;
-  selectedObjId = null;
-  closeContextMenu();
-  scheduleSync("songs", 50);
+  currentSongId = appState.songs[0].id; selectedObjId = null; closeContextMenu();
+  await scheduleSync("songs", 50);
   renderAll();
+  await hideLoader(220);
 }
 
-function resetTeacherSection() {
+async function resetTeacherSection() {
   if (!checkEditable()) return;
   if (!confirm("【確認】担当教員シートの入力内容と、全モデルの映り込みNG設定をすべてリセットしますか？")) return;
+  showLoader("教員シートをリセット中", "確認項目とNGフラグを初期化しています...", 35);
   appState.teacher = createDefaultTeacher();
   appState.models.forEach(m => { m.ng = false; m.ngNote = ""; });
-  scheduleSync("teacher", 50);
-  scheduleSync("models", 100);
+  await scheduleSync("teacher", 50);
+  updateLoader("モデルNG状態を同期しています...", 75);
+  await scheduleSync("models", 50);
   renderAll();
+  await hideLoader(220);
 }
 
-function resetDirectorMemos() {
+async function resetDirectorMemos() {
   if (!confirm("【確認】すべての曲の撮影カメラ割りメモを空にリセットしますか？")) return;
+  showLoader("カメラメモをリセット中", "全曲のカメラ割りメモを消去しています...", 50);
   appState.songs.forEach(s => { s.cameraMemo = ""; });
-  scheduleSync("songs", 50);
+  await scheduleSync("songs", 50);
   renderDirectorView();
+  await hideLoader(220);
 }
 
 // ==========================================
@@ -807,7 +947,7 @@ function renderAll() {
 }
 
 // ==========================================
-// 5. モデルマスター管理
+// 5. モデルマスター管理（一括取込ローディング対応）
 // ==========================================
 function renderModelTable() {
   const tbody = document.getElementById("modelTableBody");
@@ -865,19 +1005,32 @@ async function importFromSheetUrl() {
   if (!checkEditable()) return;
   const m = document.getElementById("sheetUrlInput").value.trim().match(/\/d\/([a-zA-Z0-9-_]+)/);
   if (!m) return alert("有効なGoogleスプレッドシートURLを入力してください。");
+  showLoader("スプレッドシート読込中", "Googleスプレッドシートへアクセスしています...", 25);
   try {
     const res = await fetch(`https://docs.google.com/spreadsheets/d/${m[1]}/export?format=csv`);
-    parseAndAppendCsv(await res.text());
-  } catch (e) { alert("取得に失敗しました。共有設定を確認するかCSVファイル添付をご利用ください。"); }
+    const text = await res.text();
+    await parseAndAppendCsv(text);
+  } catch (e) {
+    await hideLoader(50);
+    alert("取得に失敗しました。共有設定を確認するかCSVファイル添付をご利用ください。");
+  }
 }
 
 function importFromCsv(e) {
   if (!checkEditable()) return;
   const f = e.target.files[0]; if (!f) return;
-  const r = new FileReader(); r.onload = ev => parseAndAppendCsv(ev.target.result); r.readAsText(f);
+  showLoader("CSVファイル読込中", "ファイルの内容を解析しています...", 20);
+  const r = new FileReader();
+  r.onload = async (ev) => {
+    await parseAndAppendCsv(ev.target.result);
+    e.target.value = "";
+  };
+  r.readAsText(f);
 }
 
-function parseAndAppendCsv(text) {
+async function parseAndAppendCsv(text) {
+  updateLoader("モデルデータを自動採番・展開しています...", 55);
+  await sleep(120);
   const lines = text.split(/\r?\n/).filter(l => l.trim());
   const colors = ["#3b82f6","#ec4899","#ef4444","#f59e0b","#10b981","#8b5cf6","#06b6d4"];
   let added = 0;
@@ -887,11 +1040,19 @@ function parseAndAppendCsv(text) {
     appState.models.push({ id: "m_" + Date.now() + "_" + i + "_" + Math.floor(Math.random()*999), name: cols[0], feature: cols[1] || "衣装未設定", color: colors[appState.models.length % colors.length], ng: false, ngNote: "" });
     added++;
   });
-  if (added > 0) { scheduleSync("models", 100); renderAll(); alert(`${added}名を一括登録しました！`); }
+  if (added > 0) {
+    updateLoader(`${added}名のデータをクラウドへ同期しています...`, 82);
+    await scheduleSync("models", 60);
+    renderAll();
+    await hideLoader(240);
+    alert(`${added}名を一括登録しました！`);
+  } else {
+    await hideLoader(100);
+  }
 }
 
 // ==========================================
-// 6. 曲シート管理（連続追加・入力保護対応）
+// 6. 曲シート管理
 // ==========================================
 function getCurrentSong() { return appState.songs.find(s => s.id === currentSongId) || appState.songs[0]; }
 
@@ -944,7 +1105,6 @@ function updateCurrentSongField(field, val) {
   if (!checkEditable()) return;
   const cur = getCurrentSong();
   cur[field] = val;
-  // サイドバーのタイトル表示のみ軽量更新（フォーカスは一切奪わない）
   const activeTitle = document.querySelector(".song-item.active .song-item-title");
   if (field === "title" && activeTitle) {
     const idx = appState.songs.findIndex(s => s.id === cur.id);
@@ -1318,7 +1478,7 @@ function drawPathWithArrow(c, pts, col, w, dash) {
 }
 
 // ==========================================
-// 10. 教員画面・撮影統合・一発印刷・出力
+// 10. 教員画面・撮影統合・一発印刷・出力（ローディング連動）
 // ==========================================
 function renderTeacherView() {
   const t = appState.teacher;
@@ -1368,9 +1528,12 @@ function updateDirectorCanvasPreview(sid) {
   document.getElementById("directorCanvasPreview").src = oc.toDataURL("image/png");
 }
 
-function executePrint(mode) {
+async function executePrint(mode) {
+  showLoader("一発印刷データを生成中", "印刷用レイアウトを準備しています...", 10);
+  await sleep(100);
   let html = "";
   if (mode === "teacher" || mode === "all") {
+    updateLoader("教員用確認・安全管理シートを構築中...", 25);
     const t = appState.teacher, ngs = appState.models.map((m,i)=>({...m,no:String(i+1).padStart(2,'0')})).filter(m=>m.ng);
     html += `<div class="print-page"><div class="print-header"><div><h2 style="margin:0;">撮影・記録・広報 確認シート（担当教員用）</h2><div style="font-size:11px;">※SNS投稿なし</div></div><div style="font-size:11px;">ID: ${escapeHtml(FIXED_AUTH_ID)}</div></div>
       <table class="print-table"><tr><th>主担当教員</th><td>${escapeHtml(t.teacherName)}</td><th>連絡先</th><td>${escapeHtml(t.contact)}</td></tr>
@@ -1379,16 +1542,24 @@ function executePrint(mode) {
       <div class="print-ng-box"><strong>🚨 NGエリア:</strong> ${escapeHtml(t.ngAreas||'なし')}<br><strong>🚨 映り込みNG:</strong> ${ngs.length?ngs.map(m=>`No.${m.no} ${escapeHtml(m.name)}(${escapeHtml(m.ngNote)})`).join(" / "):"なし"}</div></div>`;
   }
   if (mode === "student" || mode === "all") {
-    appState.songs.forEach((s, idx) => {
+    const totalSongs = appState.songs.length;
+    for (let idx = 0; idx < totalSongs; idx++) {
+      const s = appState.songs[idx];
+      const pct = 30 + Math.round(((idx + 1) / Math.max(1, totalSongs)) * 55);
+      updateLoader(`ステージ図面を画像変換中 (${idx + 1}/${totalSongs})...`, pct);
+      await sleep(60);
       const oc = document.createElement("canvas"); oc.width = 760; oc.height = 440; drawCanvas(oc.getContext("2d"), s, true);
       html += `<div class="print-page"><div class="print-header"><div><h2 style="margin:0;">演出指示書 [#${idx+1} ${escapeHtml(s.title)}]</h2><div style="font-size:11px;">尺: ${escapeHtml(s.duration)} ／ 照明音響: ${escapeHtml(s.cue)}</div></div></div>
         <img class="print-canvas-img" src="${oc.toDataURL("image/png")}">
         ${mode==='all'?`<div style="font-size:12px; border:1px solid #000; padding:5px; margin-bottom:6px;"><strong>🎥 カメラ割り:</strong> ${escapeHtml(s.cameraMemo||'未記入')}</div>`:''}
         <table class="print-table"><thead><tr><th>グループ</th><th>移動・ポーズ指示</th></tr></thead><tbody>${(s.groups||[]).map(g=>`<tr><td>No.${String(g.startNo).padStart(2,'0')}〜${String(g.endNo).padStart(2,'0')}</td><td>${escapeHtml(g.action)}${g.camFlag?'【📷】':''}</td></tr>`).join("")||'<tr><td colspan="2">図面参照</td></tr>'}</tbody></table></div>`;
-    });
+    }
+    updateLoader("モデル一覧マスター表を生成中...", 92);
     html += `<div class="print-page"><div class="print-header"><h2 style="margin:0;">モデル一覧（全${appState.models.length}名）</h2></div><table class="print-table"><thead><tr><th>No.</th><th>氏名</th><th>衣装の特徴</th><th>可否</th></tr></thead><tbody>${appState.models.map((m,i)=>`<tr><td>No.${String(i+1).padStart(2,'0')}</td><td>${escapeHtml(m.name)}</td><td>${escapeHtml(m.feature)}</td><td>${m.ng?'⚠️NG':'OK'}</td></tr>`).join("")}</tbody></table></div>`;
   }
-  document.getElementById("printArea").innerHTML = html; setTimeout(() => window.print(), 150);
+  document.getElementById("printArea").innerHTML = html;
+  await hideLoader(200);
+  setTimeout(() => window.print(), 100);
 }
 
 function exportCsv() {
@@ -1401,16 +1572,29 @@ function exportJsonBackup() {
 }
 function importJsonBackup(e) {
   const f = e.target.files[0]; if (!f) return;
-  const r = new FileReader(); r.onload = ev => {
+  showLoader("バックアップを復元中", "統合データ(.json)を読み込んでいます...", 25);
+  const r = new FileReader();
+  r.onload = async (ev) => {
     try {
       const d = JSON.parse(ev.target.result);
       if (d && Array.isArray(d.models) && Array.isArray(d.songs)) {
         appState = { ...appState, ...d };
-        scheduleSync("models", 50); scheduleSync("songs", 100); scheduleSync("teacher", 150);
-        renderAll(); alert("バックアップを復元・同期しました！");
+        updateLoader("モデルデータを同期中...", 50); await scheduleSync("models", 40);
+        updateLoader("全曲シートを同期中...", 75); await scheduleSync("songs", 40);
+        updateLoader("教員シートを同期中...", 90); await scheduleSync("teacher", 40);
+        renderAll();
+        await hideLoader(240);
+        alert("バックアップを復元・同期しました！");
+      } else {
+        await hideLoader(50);
       }
-    } catch (err) { alert("JSON形式エラー"); }
-  }; r.readAsText(f);
+    } catch (err) {
+      await hideLoader(50);
+      alert("JSON形式エラー");
+    }
+    e.target.value = "";
+  };
+  r.readAsText(f);
 }
 function openModal(id) { document.getElementById(id).style.display = "flex"; }
 function closeModal(id) { document.getElementById(id).style.display = "none"; }
