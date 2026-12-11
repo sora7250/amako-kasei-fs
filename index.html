@@ -20,7 +20,7 @@ const APP_CONFIG = {
   FIREBASE_DB_URL: "https://amako-kasei-fs-default-rtdb.firebaseio.com/",
 
   // 4. ローカルキャッシュ保存キー
-  STORAGE_KEY: "fs_hub_prod_release_v3"
+  STORAGE_KEY: "fs_hub_prod_release_v4"
 };
 </script>
 <!-- ========================================================= -->
@@ -39,7 +39,7 @@ const APP_CONFIG = {
     overflow: hidden; display: flex; flex-direction: column;
   }
 
-  /* ★ ローディングオーバーレイ（ループ＋ステータスバー） */
+  /* ローディングオーバーレイ（ループ＋ステータスバー） */
   #loadingOverlay {
     position: fixed; inset: 0; z-index: 12000;
     background: rgba(9, 13, 22, 0.82);
@@ -54,9 +54,7 @@ const APP_CONFIG = {
     box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.85);
     text-align: center;
   }
-  .loader-loop-wrap {
-    position: relative; width: 64px; height: 64px; margin: 0 auto 18px;
-  }
+  .loader-loop-wrap { position: relative; width: 64px; height: 64px; margin: 0 auto 18px; }
   .loader-ring-outer {
     position: absolute; inset: 0; border-radius: 50%;
     border: 4px solid rgba(59, 130, 246, 0.18);
@@ -71,12 +69,8 @@ const APP_CONFIG = {
   }
   @keyframes spinRight { to { transform: rotate(360deg); } }
   @keyframes spinLeft { to { transform: rotate(-360deg); } }
-  .loading-title {
-    font-size: 0.98rem; font-weight: bold; color: #f8fafc; margin-bottom: 6px; letter-spacing: 0.03em;
-  }
-  .loading-status-text {
-    font-size: 0.78rem; color: #93c5fd; min-height: 1.2em; margin-bottom: 14px;
-  }
+  .loading-title { font-size: 0.98rem; font-weight: bold; color: #f8fafc; margin-bottom: 6px; letter-spacing: 0.03em; }
+  .loading-status-text { font-size: 0.78rem; color: #93c5fd; min-height: 1.2em; margin-bottom: 14px; }
   .status-bar-track {
     width: 100%; height: 10px; background: #0b1120;
     border-radius: 999px; border: 1px solid #334155; overflow: hidden; position: relative;
@@ -91,10 +85,7 @@ const APP_CONFIG = {
     background: linear-gradient(90deg, transparent, rgba(255,255,255,0.45), transparent);
     animation: shimmerMove 1.2s infinite;
   }
-  @keyframes shimmerMove {
-    0% { transform: translateX(-100%); }
-    100% { transform: translateX(100%); }
-  }
+  @keyframes shimmerMove { 0% { transform: translateX(-100%); } 100% { transform: translateX(100%); } }
   .loading-percent {
     margin-top: 8px; font-size: 0.76rem; font-weight: bold; color: #cbd5e1;
     display: flex; justify-content: space-between; align-items: center;
@@ -236,7 +227,7 @@ const APP_CONFIG = {
 </head>
 <body>
 
-<!-- ★ ローディング画面（ローディングループ ＋ ステータスバー） -->
+<!-- ローディング画面（ローディングループ ＋ ステータスバー） -->
 <div id="loadingOverlay" aria-live="polite" aria-busy="true">
   <div class="loading-card">
     <div class="loader-loop-wrap">
@@ -382,6 +373,12 @@ const APP_CONFIG = {
       </div>
 
       <div class="canvas-toolbar">
+        <!-- ★ 入力デバイスモード切替（マウス vs タッチ・ペン） -->
+        <div class="tool-group">
+          <button class="btn btn-sm btn-accent" id="devMouseBtn" onclick="setInputDeviceMode('mouse')" title="ドラッグ移動でメニュー誤爆なし・右クリックでメニュー表示">🖱️ マウス</button>
+          <button class="btn btn-sm" id="devTouchBtn" onclick="setInputDeviceMode('touch')" title="指・ペン操作用：0.5秒長押しでメニュー表示">✍️ タッチ/ペン</button>
+        </div>
+
         <div class="tool-group">
           <button class="btn btn-sm btn-primary" id="modeSelectBtn" onclick="setToolMode('select')">👆 選択</button>
           <button class="btn btn-sm" id="modePanBtn" onclick="setToolMode('pan')">✋ パン</button>
@@ -402,7 +399,7 @@ const APP_CONFIG = {
           <button class="btn btn-sm" onclick="changeZoom(-0.15)">－</button>
           <span id="zoomLabel" style="font-size:0.74rem; min-width:40px; text-align:center;">100%</span>
           <button class="btn btn-sm" onclick="changeZoom(0.15)">＋</button>
-          <button class="btn btn-sm" onclick="resetZoom()">100%</button>
+          <button class="btn btn-sm" onclick="resetZoom()" title="印刷基準枠を中央に表示">全体表示</button>
         </div>
         <div class="tool-group">
           <button class="btn btn-sm" id="selectedMenuBtn" onclick="openSelectedContextMenu()">⚙️ サイズ・設定</button>
@@ -502,7 +499,7 @@ const APP_CONFIG = {
         <div id="directorTimelineList"></div>
       </div>
       <div class="card">
-        <h2>🗺️ 統合ステージ図面プレビュー</h2>
+        <h2>🗺️ 統合ステージ図面プレビュー（自動フィット表示）</h2>
         <div style="margin-bottom:8px; display:flex; gap:6px; flex-wrap:wrap;" id="directorSongSelector"></div>
         <div style="background:#0b1120; border:1px solid var(--border); border-radius:8px; padding:8px; text-align:center;">
           <img id="directorCanvasPreview" style="max-width:100%; max-height:360px; border-radius:6px;" alt="ステージ図面">
@@ -532,7 +529,7 @@ const APP_CONFIG = {
   </section>
 </main>
 
-<!-- オブジェクト長押しコンテキストメニュー -->
+<!-- オブジェクト設定メニュー -->
 <div id="contextMenu" onpointerdown="event.stopPropagation()" ontouchstart="event.stopPropagation()">
   <h4><span id="ctxTitle">オブジェクト設定</span><button class="btn btn-sm" style="padding:2px 7px;" onclick="closeContextMenu()">✕</button></h4>
   <div class="ctx-row">
@@ -588,8 +585,10 @@ const APP_CONFIG = {
 
 <script>
 // ==========================================
-// 0. ローディング画面制御エンジン（ループ＋ステータスバー）
+// 0. ローディング画面＆絶対座標ワールド定数
 // ==========================================
+const WORLD_WIDTH = 800;
+const WORLD_HEIGHT = 480;
 const sleep = (ms) => new Promise(res => setTimeout(res, ms));
 
 function showLoader(title, statusText, percent = 10) {
@@ -640,9 +639,13 @@ let appState = {
 
 let currentRole = "student", currentSongId = appState.songs[0].id;
 let selectedDockModelId = null, rapidPlaceMode = false, currentRangeFilter = "all", globalModelScale = 1;
+
+// 入力デバイスモード（mouse | touch）
+let inputDeviceMode = ("ontouchstart" in window || navigator.maxTouchPoints > 0) ? "touch" : "mouse";
 let toolMode = "select", zoomLevel = 1, panOffset = { x: 0, y: 0 }, selectedObjId = null;
-let isDragging = false, dragStart = { x: 0, y: 0 }, objStartPos = { x: 0, y: 0 }, longPressTimer = null;
+let isDragging = false, hasMovedDuringDrag = false, dragStart = { x: 0, y: 0 }, objStartPos = { x: 0, y: 0 }, longPressTimer = null;
 let draftArrowPoints = [], pendingGroupConfig = null;
+let hasInitialFitted = false;
 
 let fbEventSource = null;
 let isComposing = false;
@@ -653,11 +656,27 @@ const debounceTimers = {};
 
 window.addEventListener("DOMContentLoaded", () => {
   document.getElementById("headerProjectId").textContent = FIXED_AUTH_ID;
+  updateDeviceModeButtons();
   loadLocalState();
   bindSafeInputs();
   initCanvasEvents();
   renderAll();
 });
+
+function setInputDeviceMode(mode) {
+  inputDeviceMode = mode;
+  clearTimeout(longPressTimer);
+  updateDeviceModeButtons();
+}
+
+function updateDeviceModeButtons() {
+  const mBtn = document.getElementById("devMouseBtn");
+  const tBtn = document.getElementById("devTouchBtn");
+  if (mBtn && tBtn) {
+    mBtn.classList.toggle("btn-accent", inputDeviceMode === "mouse");
+    tBtn.classList.toggle("btn-accent", inputDeviceMode === "touch");
+  }
+}
 
 function bindSafeInputs() {
   document.addEventListener("compositionstart", () => { isComposing = true; });
@@ -823,7 +842,7 @@ async function saveFirebaseConfig() {
 }
 
 // ==========================================
-// 3. 認証・セクション別リセット機能（ローディング連動）
+// 3. 認証・セクション別リセット機能
 // ==========================================
 function selectRole(role) {
   currentRole = role;
@@ -934,8 +953,16 @@ function switchTab(viewId, tabEl) {
   document.getElementById(viewId).classList.add("active");
   if (tabEl) tabEl.classList.add("active");
   closeContextMenu();
-  if (viewId === "viewCanvas") { resizeCanvas(); drawCanvas(); }
-  else if (viewId === "viewDirector") renderDirectorView();
+  if (viewId === "viewCanvas") {
+    resizeCanvas();
+    if (!hasInitialFitted) {
+      fitWorldToScreen();
+      hasInitialFitted = true;
+    }
+    drawCanvas();
+  } else if (viewId === "viewDirector") {
+    renderDirectorView();
+  }
 }
 
 function renderAll() {
@@ -947,7 +974,7 @@ function renderAll() {
 }
 
 // ==========================================
-// 5. モデルマスター管理（一括取込ローディング対応）
+// 5. モデルマスター管理
 // ==========================================
 function renderModelTable() {
   const tbody = document.getElementById("modelTableBody");
@@ -1170,8 +1197,11 @@ function selectDockModel(id) { selectedDockModelId = (selectedDockModelId === id
 
 function insertModelAtCenter(modelId, cx, cy) {
   if (!checkEditable()) return;
-  const cur = getCurrentSong(), off = (cur.objects.filter(o => o.type === "model").length % 10) * 14;
-  const obj = { id: "obj_" + Date.now() + "_" + Math.floor(Math.random()*1000), type: "model", modelId, x: cx !== undefined ? cx : 240 + off, y: cy !== undefined ? cy : 150 + off, w: 36, h: 36, scale: globalModelScale, rot: 0, locked: false, gray: false, text: "" };
+  const cur = getCurrentSong(), off = (cur.objects.filter(o => o.type === "model").length % 10) * 16;
+  // 印刷基準枠(800x480)の絶対座標内に配置
+  const x = cx !== undefined ? cx : (240 + off);
+  const y = cy !== undefined ? cy : (180 + off);
+  const obj = { id: "obj_" + Date.now() + "_" + Math.floor(Math.random()*1000), type: "model", modelId, x, y, w: 36, h: 36, scale: globalModelScale, rot: 0, locked: false, gray: false, text: "" };
   cur.objects.push(obj); selectedObjId = obj.id;
   scheduleSync("songs", 250); renderModelDock(); drawCanvas();
 }
@@ -1191,7 +1221,7 @@ function startGroupRouteDraw() {
   const e = parseInt(document.getElementById("grpEndNo").value) || s;
   pendingGroupConfig = { startNo: Math.min(s,e), endNo: Math.max(s,e), color: document.getElementById("grpColor").value, action: document.getElementById("grpAction").value.trim() || "共通ルート移動", camFlag: document.getElementById("grpCamFlag").checked };
   draftArrowPoints = []; toolMode = "groupArrow"; updateToolButtons();
-  alert("Canvas上をタップして通過ポイントを指定し、最後はダブルタップ（または右クリック）で確定してください！");
+  alert("Canvas上をタップ（またはクリック）して通過ポイントを指定し、最後はダブルタップ（または右クリック）で確定してください！");
 }
 
 function renderGroupList() {
@@ -1214,7 +1244,7 @@ function deleteGroup(gid) {
 }
 
 // ==========================================
-// 8. Canvas操作＆長押しコンテキストメニュー
+// 8. Canvas操作（マウスモード vs タッチ/ペンモード分離）
 // ==========================================
 const canvas = document.getElementById("mainCanvas"), ctx = canvas.getContext("2d");
 
@@ -1226,20 +1256,41 @@ function resizeCanvas() {
 }
 window.addEventListener("resize", () => { resizeCanvas(); drawCanvas(); });
 
+// 印刷・撮影プレビュー基準枠（800x480）を画面中央にフィットさせる
+function fitWorldToScreen() {
+  const c = document.getElementById("stageContainer");
+  if (!c || c.clientWidth === 0) return;
+  const padding = 28;
+  const scaleX = (c.clientWidth - padding * 2) / WORLD_WIDTH;
+  const scaleY = (c.clientHeight - padding * 2) / WORLD_HEIGHT;
+  zoomLevel = Math.max(0.35, Math.min(1.4, Math.min(scaleX, scaleY)));
+  panOffset.x = (c.clientWidth - WORLD_WIDTH * zoomLevel) / 2;
+  panOffset.y = (c.clientHeight - WORLD_HEIGHT * zoomLevel) / 2;
+  const zl = document.getElementById("zoomLabel");
+  if (zl) zl.textContent = Math.round(zoomLevel * 100) + "%";
+}
+
 function setToolMode(m) { toolMode = m; draftArrowPoints = []; updateToolButtons(); }
 function updateToolButtons() {
   document.getElementById("modeSelectBtn").classList.toggle("btn-primary", toolMode === "select");
   document.getElementById("modePanBtn").classList.toggle("btn-primary", toolMode === "pan");
   document.getElementById("modeArrowBtn").classList.toggle("btn-primary", toolMode === "arrow" || toolMode === "groupArrow");
 }
-function changeZoom(d) { zoomLevel = Math.max(0.4, Math.min(2.2, zoomLevel + d)); document.getElementById("zoomLabel").textContent = Math.round(zoomLevel*100)+"%"; drawCanvas(); }
-function resetZoom() { zoomLevel = 1; panOffset = { x: 0, y: 0 }; document.getElementById("zoomLabel").textContent = "100%"; drawCanvas(); }
+function changeZoom(d) { zoomLevel = Math.max(0.3, Math.min(2.2, zoomLevel + d)); document.getElementById("zoomLabel").textContent = Math.round(zoomLevel*100)+"%"; drawCanvas(); }
+function resetZoom() { fitWorldToScreen(); drawCanvas(); }
 
 function addStagePart(partType) {
   if (!checkEditable()) return;
   const cur = getCurrentSong();
-  const p = { mainStage:{w:320,h:100,text:"メインステージ"}, runway:{w:100,h:220,text:"ランウェイ"}, gate:{w:75,h:36,text:"登場/退場口"}, audience:{w:260,h:70,text:"客席エリア"} }[partType];
-  const obj = { id: "obj_"+Date.now(), type: partType, x: 160+(cur.objects.length%5)*20, y: 60+(cur.objects.length%5)*20, w: p.w, h: p.h, scale: 1, rot: 0, locked: false, gray: false, text: p.text };
+  // 絶対座標（800x480）の中央付近に見やすく配置
+  const p = {
+    mainStage: { x: 220, y: 40, w: 360, h: 110, text: "メインステージ" },
+    runway:    { x: 345, y: 150, w: 110, h: 240, text: "花道ランウェイ" },
+    gate:      { x: 240, y: 55, w: 80, h: 36, text: "登場/退場口" },
+    audience:  { x: 250, y: 400, w: 300, h: 65, text: "客席エリア" }
+  }[partType];
+  const off = (cur.objects.length % 4) * 12;
+  const obj = { id: "obj_"+Date.now(), type: partType, x: p.x + off, y: p.y + off, w: p.w, h: p.h, scale: 1, rot: 0, locked: false, gray: false, text: p.text };
   cur.objects.push(obj); selectedObjId = obj.id; scheduleSync("songs", 250); drawCanvas();
 }
 
@@ -1248,14 +1299,14 @@ function addMarker(mt) {
   const labels = { pose:"★ 3秒停止・ポーズ", camera:"📷 カメラ寄り！", order:"1番目登場" };
   const text = prompt("指示テキストを入力：", labels[mt]); if (text === null) return;
   const cur = getCurrentSong();
-  const obj = { id: "obj_"+Date.now(), type: "marker", markerType: mt, x: 260, y: 200, w: 135, h: 34, scale: 1, rot: 0, locked: false, gray: false, text: text || labels[mt] };
+  const obj = { id: "obj_"+Date.now(), type: "marker", markerType: mt, x: 330, y: 260, w: 140, h: 34, scale: 1, rot: 0, locked: false, gray: false, text: text || labels[mt] };
   cur.objects.push(obj); selectedObjId = obj.id; scheduleSync("songs", 250); drawCanvas();
 }
 
 function autoAlignModels() {
   if (!checkEditable()) return;
   const mObjs = getCurrentSong().objects.filter(o => o.type === "model");
-  mObjs.forEach((o, i) => { o.x = 140 + (i % 10) * 42; o.y = 85 + Math.floor(i / 10) * 45; });
+  mObjs.forEach((o, i) => { o.x = 180 + (i % 10) * 44; o.y = 95 + Math.floor(i / 10) * 45; });
   scheduleSync("songs", 250); drawCanvas();
 }
 
@@ -1276,26 +1327,57 @@ function hitTestObject(wx, wy) {
 
 function initCanvasEvents() {
   canvas.addEventListener("pointerdown", (e) => {
-    if (e.button === 2) return;
+    if (e.button === 2) return; // 右クリックはcontextmenuに任せる
     canvas.setPointerCapture(e.pointerId);
     const pt = screenToWorld(e.clientX, e.clientY);
-    if (toolMode === "arrow" || toolMode === "groupArrow") { draftArrowPoints.push(pt); drawCanvas(); return; }
+
+    if (toolMode === "arrow" || toolMode === "groupArrow") {
+      draftArrowPoints.push(pt);
+      drawCanvas();
+      return;
+    }
+
     if (selectedDockModelId && toolMode === "select") {
       insertModelAtCenter(selectedDockModelId, pt.x - 18, pt.y - 18);
       if (rapidPlaceMode) {
         const idx = appState.models.findIndex(m => m.id === selectedDockModelId);
         selectedDockModelId = (idx >= 0 && idx + 1 < appState.models.length) ? appState.models[idx+1].id : null;
       } else selectedDockModelId = null;
-      renderModelDock(); return;
+      renderModelDock();
+      return;
     }
-    if (toolMode === "pan") { isDragging = true; dragStart = { x: e.clientX - panOffset.x, y: e.clientY - panOffset.y }; return; }
+
+    if (toolMode === "pan") {
+      isDragging = true;
+      hasMovedDuringDrag = false;
+      dragStart = { x: e.clientX - panOffset.x, y: e.clientY - panOffset.y };
+      return;
+    }
+
     const hit = hitTestObject(pt.x, pt.y);
     if (hit) {
-      selectedObjId = hit.id; isDragging = true; dragStart = pt; objStartPos = { x: hit.x, y: hit.y };
+      selectedObjId = hit.id;
+      isDragging = true;
+      hasMovedDuringDrag = false;
+      dragStart = pt;
+      objStartPos = { x: hit.x, y: hit.y };
+
       clearTimeout(longPressTimer);
-      longPressTimer = setTimeout(() => { isDragging = false; showContextMenu(e.clientX, e.clientY); }, 450);
+      // ★ タッチ/ペンモード時のみ長押しタイマーを起動（マウスモード時はドラッグ誤爆防止のため無効）
+      if (inputDeviceMode === "touch" || e.pointerType === "touch" || e.pointerType === "pen") {
+        longPressTimer = setTimeout(() => {
+          if (!hasMovedDuringDrag) {
+            isDragging = false;
+            showContextMenu(e.clientX, e.clientY);
+          }
+        }, 500);
+      }
     } else {
-      selectedObjId = null; closeContextMenu(); isDragging = true; toolMode = "pan_temp";
+      selectedObjId = null;
+      closeContextMenu();
+      isDragging = true;
+      hasMovedDuringDrag = false;
+      toolMode = "pan_temp";
       dragStart = { x: e.clientX - panOffset.x, y: e.clientY - panOffset.y };
     }
     document.getElementById("selectedMenuBtn").classList.toggle("btn-accent", !!selectedObjId);
@@ -1305,31 +1387,60 @@ function initCanvasEvents() {
   canvas.addEventListener("pointermove", (e) => {
     if (!isDragging) return;
     const pt = screenToWorld(e.clientX, e.clientY);
-    if (Math.hypot(pt.x - dragStart.x, pt.y - dragStart.y) > 5) clearTimeout(longPressTimer);
-    if (toolMode === "pan" || toolMode === "pan_temp") { panOffset.x = e.clientX - dragStart.x; panOffset.y = e.clientY - dragStart.y; drawCanvas(); return; }
-    if (selectedObjId) {
+
+    if (toolMode === "pan" || toolMode === "pan_temp") {
+      panOffset.x = e.clientX - dragStart.x;
+      panOffset.y = e.clientY - dragStart.y;
+      drawCanvas();
+      return;
+    }
+
+    if (Math.hypot(pt.x - dragStart.x, pt.y - dragStart.y) > 4) {
+      hasMovedDuringDrag = true;
+      clearTimeout(longPressTimer);
+    }
+
+    if (selectedObjId && hasMovedDuringDrag) {
       const obj = getCurrentSong().objects.find(o => o.id === selectedObjId);
-      if (obj && !obj.locked && checkEditable()) { obj.x = objStartPos.x + (pt.x - dragStart.x); obj.y = objStartPos.y + (pt.y - dragStart.y); drawCanvas(); }
+      if (obj && !obj.locked && checkEditable()) {
+        obj.x = objStartPos.x + (pt.x - dragStart.x);
+        obj.y = objStartPos.y + (pt.y - dragStart.y);
+        drawCanvas();
+      }
     }
   });
 
-  canvas.addEventListener("pointerup", () => {
+  canvas.addEventListener("pointerup", (e) => {
     clearTimeout(longPressTimer);
     if (toolMode === "pan_temp") toolMode = "select";
-    if (isDragging && selectedObjId) scheduleSync("songs", 300);
+    if (isDragging && selectedObjId && hasMovedDuringDrag) {
+      scheduleSync("songs", 300);
+    }
+    // マウスモード・タッチモード問わず、ドラッグ解除時にメニューを自動表示しない
     isDragging = false;
+    hasMovedDuringDrag = false;
   });
 
   canvas.addEventListener("dblclick", (e) => {
-    if ((toolMode === "arrow" || toolMode === "groupArrow") && draftArrowPoints.length >= 2) finalizeDraftArrow();
-    else if (selectedObjId) showContextMenu(e.clientX, e.clientY);
+    if ((toolMode === "arrow" || toolMode === "groupArrow") && draftArrowPoints.length >= 2) {
+      finalizeDraftArrow();
+    }
   });
 
   canvas.addEventListener("contextmenu", (e) => {
     e.preventDefault();
-    if ((toolMode === "arrow" || toolMode === "groupArrow") && draftArrowPoints.length >= 2) { finalizeDraftArrow(); return; }
+    clearTimeout(longPressTimer);
+    if ((toolMode === "arrow" || toolMode === "groupArrow") && draftArrowPoints.length >= 2) {
+      finalizeDraftArrow();
+      return;
+    }
     const hit = hitTestObject(screenToWorld(e.clientX, e.clientY).x, screenToWorld(e.clientX, e.clientY).y);
-    if (hit) { selectedObjId = hit.id; drawCanvas(); showContextMenu(e.clientX, e.clientY); }
+    if (hit) {
+      selectedObjId = hit.id;
+      document.getElementById("selectedMenuBtn").classList.toggle("btn-accent", true);
+      drawCanvas();
+      showContextMenu(e.clientX, e.clientY);
+    }
   });
 }
 
@@ -1409,12 +1520,105 @@ function deleteSelectedObj() {
 }
 
 // ==========================================
-// 9. Canvas描画
+// 9. Canvas描画（印刷ガイド枠 ＆ プレビュー自動フィット対応）
 // ==========================================
+function drawPrintGuideOverlay(c) {
+  c.save();
+  // 基準エリア背景
+  c.fillStyle = "rgba(30, 41, 59, 0.32)";
+  c.fillRect(0, 0, WORLD_WIDTH, WORLD_HEIGHT);
+
+  // 100px刻みの絶対座標グリッドと座標値
+  c.strokeStyle = "rgba(148, 163, 184, 0.16)";
+  c.lineWidth = 1;
+  c.fillStyle = "rgba(148, 163, 184, 0.55)";
+  c.font = "10px monospace";
+  c.textAlign = "left";
+  for (let x = 0; x <= WORLD_WIDTH; x += 100) {
+    c.beginPath(); c.moveTo(x, 0); c.lineTo(x, WORLD_HEIGHT); c.stroke();
+    if (x < WORLD_WIDTH) c.fillText(`X:${x}`, x + 4, 12);
+  }
+  for (let y = 100; y <= WORLD_HEIGHT; y += 100) {
+    c.beginPath(); c.moveTo(0, y); c.lineTo(WORLD_WIDTH, y); c.stroke();
+    c.fillText(`Y:${y}`, 4, y - 4);
+  }
+
+  // 中央センターライン
+  c.strokeStyle = "rgba(59, 130, 246, 0.38)";
+  c.setLineDash([4, 4]);
+  c.beginPath(); c.moveTo(WORLD_WIDTH / 2, 0); c.lineTo(WORLD_WIDTH / 2, WORLD_HEIGHT); c.stroke();
+
+  // 印刷・プレビュー基準外枠（点線）
+  c.strokeStyle = "#38bdf8";
+  c.lineWidth = 2;
+  c.setLineDash([8, 6]);
+  c.strokeRect(0, 0, WORLD_WIDTH, WORLD_HEIGHT);
+
+  // 右上ガイドラベル
+  c.setLineDash([]);
+  c.fillStyle = "rgba(14, 165, 233, 0.88)";
+  c.fillRect(WORLD_WIDTH - 220, -20, 220, 18);
+  c.fillStyle = "#ffffff";
+  c.font = "bold 10px sans-serif";
+  c.textAlign = "center";
+  c.fillText("🖨️ 印刷・撮影プレビュー基準枠 (800×480)", WORLD_WIDTH - 110, -7);
+  c.restore();
+}
+
 function drawCanvas(tc = ctx, ts = getCurrentSong(), isP = false) {
-  const w = tc.canvas.width / (isP ? 1 : (window.devicePixelRatio || 1)), h = tc.canvas.height / (isP ? 1 : (window.devicePixelRatio || 1));
-  tc.save(); tc.clearRect(0, 0, w, h);
-  if (isP) { tc.fillStyle = "#fff"; tc.fillRect(0, 0, w, h); } else { tc.translate(panOffset.x, panOffset.y); tc.scale(zoomLevel, zoomLevel); }
+  const dpr = isP ? 1 : (window.devicePixelRatio || 1);
+  const canvasW = tc.canvas.width / dpr;
+  const canvasH = tc.canvas.height / dpr;
+
+  tc.save();
+  tc.clearRect(0, 0, canvasW, canvasH);
+
+  if (isP) {
+    // 撮影プレビュー＆一発印刷：全配置要素が中央に収まるよう自動バウンディング・フィット
+    tc.fillStyle = "#ffffff";
+    tc.fillRect(0, 0, canvasW, canvasH);
+
+    let minX = 0, minY = 0, maxX = WORLD_WIDTH, maxY = WORLD_HEIGHT;
+    (ts.objects || []).forEach(o => {
+      if (o.type === "arrowLine" && o.points) {
+        o.points.forEach(pt => {
+          minX = Math.min(minX, pt.x - 20); minY = Math.min(minY, pt.y - 20);
+          maxX = Math.max(maxX, pt.x + 20); maxY = Math.max(maxY, pt.y + 20);
+        });
+      } else {
+        const rw = (o.w || 40) * (o.scale || 1);
+        const rh = (o.h || 40) * (o.scale || 1);
+        minX = Math.min(minX, o.x - 15); minY = Math.min(minY, o.y - 15);
+        maxX = Math.max(maxX, o.x + rw + 15); maxY = Math.max(maxY, o.y + rh + 25);
+      }
+    });
+    (ts.groups || []).forEach(g => {
+      (g.points || []).forEach(pt => {
+        minX = Math.min(minX, pt.x - 45); minY = Math.min(minY, pt.y - 35);
+        maxX = Math.max(maxX, pt.x + 45); maxY = Math.max(maxY, pt.y + 25);
+      });
+    });
+
+    const contentW = maxX - minX;
+    const contentH = maxY - minY;
+    const pad = 16;
+    const fitScale = Math.min((canvasW - pad * 2) / contentW, (canvasH - pad * 2) / contentH);
+    const offsetX = (canvasW - contentW * fitScale) / 2 - minX * fitScale;
+    const offsetY = (canvasH - contentH * fitScale) / 2 - minY * fitScale;
+
+    tc.translate(offsetX, offsetY);
+    tc.scale(fitScale, fitScale);
+
+    // 印刷外枠ライン
+    tc.strokeStyle = "#cbd5e1";
+    tc.lineWidth = 1.5;
+    tc.strokeRect(0, 0, WORLD_WIDTH, WORLD_HEIGHT);
+  } else {
+    tc.translate(panOffset.x, panOffset.y);
+    tc.scale(zoomLevel, zoomLevel);
+    drawPrintGuideOverlay(tc);
+  }
+
   (ts.objects || []).filter(o => ["mainStage","runway","gate","audience"].includes(o.type)).forEach(o => drawBoxObject(tc, o, isP));
   (ts.groups || []).forEach(g => {
     drawPathWithArrow(tc, g.points, g.color, 4, true);
@@ -1478,7 +1682,7 @@ function drawPathWithArrow(c, pts, col, w, dash) {
 }
 
 // ==========================================
-// 10. 教員画面・撮影統合・一発印刷・出力（ローディング連動）
+// 10. 教員画面・撮影統合・一発印刷・出力
 // ==========================================
 function renderTeacherView() {
   const t = appState.teacher;
@@ -1523,7 +1727,8 @@ function renderDirectorView() {
 
 function saveSongCameraMemo(sid, v) { const s = appState.songs.find(x => x.id === sid); if (s) { s.cameraMemo = v; scheduleSync("songs", 500); } }
 function updateDirectorCanvasPreview(sid) {
-  currentSongId = sid; const oc = document.createElement("canvas"); oc.width = 760; oc.height = 460;
+  currentSongId = sid; const oc = document.createElement("canvas");
+  oc.width = WORLD_WIDTH; oc.height = WORLD_HEIGHT;
   drawCanvas(oc.getContext("2d"), getCurrentSong(), true);
   document.getElementById("directorCanvasPreview").src = oc.toDataURL("image/png");
 }
@@ -1548,7 +1753,7 @@ async function executePrint(mode) {
       const pct = 30 + Math.round(((idx + 1) / Math.max(1, totalSongs)) * 55);
       updateLoader(`ステージ図面を画像変換中 (${idx + 1}/${totalSongs})...`, pct);
       await sleep(60);
-      const oc = document.createElement("canvas"); oc.width = 760; oc.height = 440; drawCanvas(oc.getContext("2d"), s, true);
+      const oc = document.createElement("canvas"); oc.width = WORLD_WIDTH; oc.height = WORLD_HEIGHT; drawCanvas(oc.getContext("2d"), s, true);
       html += `<div class="print-page"><div class="print-header"><div><h2 style="margin:0;">演出指示書 [#${idx+1} ${escapeHtml(s.title)}]</h2><div style="font-size:11px;">尺: ${escapeHtml(s.duration)} ／ 照明音響: ${escapeHtml(s.cue)}</div></div></div>
         <img class="print-canvas-img" src="${oc.toDataURL("image/png")}">
         ${mode==='all'?`<div style="font-size:12px; border:1px solid #000; padding:5px; margin-bottom:6px;"><strong>🎥 カメラ割り:</strong> ${escapeHtml(s.cameraMemo||'未記入')}</div>`:''}
